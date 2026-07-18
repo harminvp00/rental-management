@@ -22,3 +22,10 @@ export const updatePassword = async (id, newPasswordHash) => {
     data: { passwordHash: newPasswordHash }
   });
 };
+
+export const findCustomers = async () => {
+  return await prisma.user.findMany({
+    where: { role: 'CUSTOMER', isActive: true, isDeleted: false },
+    select: { id: true, fullName: true, email: true }
+  });
+};

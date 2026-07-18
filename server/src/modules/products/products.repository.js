@@ -43,6 +43,9 @@ export const findManyAndCount = async ({ page, limit, search, categoryId, sort }
           include: {
             images: {
               orderBy: { sortOrder: 'asc' }
+            },
+            inventoryItems: {
+              where: { isDeleted: false }
             }
           }
         }
@@ -67,6 +70,9 @@ export const findById = async (id) => {
         include: {
           images: {
             orderBy: { sortOrder: 'asc' }
+          },
+          inventoryItems: {
+            where: { isDeleted: false }
           }
         }
       }
@@ -84,6 +90,9 @@ export const findBySlug = async (slug) => {
         include: {
           images: {
             orderBy: { sortOrder: 'asc' }
+          },
+          inventoryItems: {
+            where: { isDeleted: false }
           }
         }
       }
@@ -116,7 +125,8 @@ export const create = async (productData, variantsData) => {
       category: true,
       variants: {
         include: {
-          images: true
+          images: true,
+          inventoryItems: true
         }
       }
     }
@@ -132,7 +142,10 @@ export const update = async (id, updateData) => {
       variants: {
         where: { isDeleted: false },
         include: {
-          images: true
+          images: true,
+          inventoryItems: {
+            where: { isDeleted: false }
+          }
         }
       }
     }

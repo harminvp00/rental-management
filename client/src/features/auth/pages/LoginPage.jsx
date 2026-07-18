@@ -33,7 +33,7 @@ export function LoginPage() {
     if (loginUser.fulfilled.match(result)) {
       const userRole = result.payload?.user?.role;
       if (userRole === 'ADMIN' || userRole === 'EMPLOYEE') {
-        navigate('/admin/dashboard');
+        navigate('/admin/products');
       } else {
         navigate('/products');
       }
@@ -106,12 +106,7 @@ export function LoginPage() {
             </Button>
           </form>
 
-          {/* Quick Demo Login Credentials Box */}
-          <div className="mt-4 p-3 rounded-lg bg-neutral-100 border border-neutral-200 text-[11px] text-neutral-600 space-y-1">
-            <p className="font-bold text-neutral-900">🔑 Quick Demo Login Credentials:</p>
-            <p>Admin: <code className="bg-white px-1 py-0.5 rounded border border-neutral-300 font-mono text-neutral-900">admin@rentalhub.com</code> / <code className="bg-white px-1 py-0.5 rounded border border-neutral-300 font-mono text-neutral-900">Admin@123</code></p>
-            <p>Customer: <code className="bg-white px-1 py-0.5 rounded border border-neutral-300 font-mono text-neutral-900">customer@rentalhub.com</code> / <code className="bg-white px-1 py-0.5 rounded border border-neutral-300 font-mono text-neutral-900">Customer@123</code></p>
-          </div>
+
 
           <div className="mt-6 text-center pt-4 border-t border-neutral-100">
             <p className="text-xs text-neutral-500">

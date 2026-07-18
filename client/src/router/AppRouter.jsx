@@ -11,6 +11,7 @@ import { AddressListPage } from '../features/addresses/pages/AddressListPage';
 import { ProductCatalogPage } from '../features/products/pages/ProductCatalogPage';
 import { ProductDetailPage } from '../features/products/pages/ProductDetailPage';
 import { CartPage } from '../features/cart/pages/CartPage';
+import { CheckoutPage } from '../features/cart/pages/CheckoutPage';
 
 import { AdminDashboardPage } from '../features/dashboard/pages/AdminDashboardPage';
 import { AdminRentalOrdersPage } from '../features/orders/pages/AdminRentalOrdersPage';
@@ -42,6 +43,11 @@ export function AppRouter() {
             <CartPage />
           </ProtectedRoute>
         } />
+        <Route path="/checkout" element={
+          <ProtectedRoute>
+            <CheckoutPage />
+          </ProtectedRoute>
+        } />
         <Route path="/profile" element={
           <ProtectedRoute>
             <ProfilePage />
@@ -53,24 +59,39 @@ export function AppRouter() {
           </ProtectedRoute>
         } />
 
-        {/* Protected 3-Tier Enterprise Admin Platform Routes */}
+        {/* Protected 3-Tier Enterprise Admin & Staff Workspace Routes */}
         <Route path="/admin" element={
           <ProtectedRoute allowedRoles={['ADMIN', 'EMPLOYEE']}>
             <EnterpriseLayout />
           </ProtectedRoute>
         }>
           <Route path="dashboard" element={<AdminDashboardPage />} />
+          <Route path="products" element={<AdminProductPage />} />
+          <Route path="inventory" element={<AdminInventoryPage />} />
+          <Route path="quotations" element={<AdminQuotationPage />} />
           <Route path="orders" element={<AdminRentalOrdersPage />} />
           <Route path="pickups" element={<AdminPickupsPage />} />
           <Route path="returns" element={<AdminReturnsPage />} />
-          <Route path="products" element={<AdminProductPage />} />
-          <Route path="inventory" element={<AdminInventoryPage />} />
-          <Route path="pricelists" element={<AdminPriceListPage />} />
-          <Route path="quotations" element={<AdminQuotationPage />} />
-          <Route path="payments" element={<AdminPaymentsPage />} />
           <Route path="repairs" element={<AdminRepairsPage />} />
-          <Route path="reports" element={<AdminReportsPage />} />
-          <Route path="settings" element={<AdminSettingsPage />} />
+          <Route path="payments" element={<AdminPaymentsPage />} />
+
+          {/* Strict Admin-Only Administration Views */}
+          <Route path="pricelists" element={
+            <ProtectedRoute allowedRoles={['ADMIN']}>
+              <AdminPriceListPage />
+            </ProtectedRoute>
+          } />
+          <Route path="reports" element={
+            <ProtectedRoute allowedRoles={['ADMIN']}>
+              <AdminReportsPage />
+            </ProtectedRoute>
+          } />
+          <Route path="settings" element={
+            <ProtectedRoute allowedRoles={['ADMIN']}>
+              <AdminSettingsPage />
+            </ProtectedRoute>
+          } />
+
           <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
         </Route>
 

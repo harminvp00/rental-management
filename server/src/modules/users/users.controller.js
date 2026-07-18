@@ -27,3 +27,12 @@ export const changePassword = async (req, res, next) => {
     return next(error);
   }
 };
+
+export const getCustomersList = async (req, res, next) => {
+  try {
+    const customers = await userService.listActiveCustomers();
+    return sendSuccess(res, 200, 'Customers list retrieved successfully', customers);
+  } catch (error) {
+    return next(error);
+  }
+};

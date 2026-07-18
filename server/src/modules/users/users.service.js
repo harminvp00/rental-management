@@ -36,3 +36,7 @@ export const changeUserPassword = async (userId, { currentPassword, newPassword 
   await userRepo.updatePassword(userId, newHashedPassword);
   return { message: 'Password updated successfully' };
 };
+
+export const listActiveCustomers = async () => {
+  return await userRepo.findCustomers();
+};

@@ -89,7 +89,7 @@ export function AdminPriceListPage() {
                   <option value="MONTHLY">MONTHLY</option>
                 </select>
               </div>
-              <Input label="Rate Amount (₹)" name="rate" type="number" placeholder="499" required />
+              <Input label="Rate Amount (₹)" name="rate" type="number" placeholder="499" min="1" required />
               <div className="grid grid-cols-2 gap-3">
                 <Input label="Valid From" name="validFrom" type="date" defaultValue="2026-07-01" required />
                 <Input label="Valid To" name="validTo" type="date" defaultValue="2026-12-31" required />

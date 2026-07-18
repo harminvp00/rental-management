@@ -145,8 +145,8 @@ export function Navbar({ onMenuToggle, onSearchChange, searchTerm = '' }) {
                   <Link to="/addresses" onClick={() => setIsProfileOpen(false)} className="flex items-center gap-2 px-4 py-2 text-xs text-neutral-700 hover:bg-neutral-50 font-medium">
                     <ClipboardList size={14} className="text-neutral-500" /> Address Book
                   </Link>
-                  <Link to="/admin/dashboard" onClick={() => setIsProfileOpen(false)} className="flex items-center gap-2 px-4 py-2 text-xs text-neutral-700 hover:bg-neutral-50 font-medium">
-                    <ShieldCheck size={14} className="text-neutral-500" /> Enterprise Dashboard
+                  <Link to="/admin/products" onClick={() => setIsProfileOpen(false)} className="flex items-center gap-2 px-4 py-2 text-xs text-neutral-700 hover:bg-neutral-50 font-medium">
+                    <ShieldCheck size={14} className="text-neutral-500" /> Enterprise Workspace
                   </Link>
 
                   <div className="border-t border-neutral-100 my-1"></div>

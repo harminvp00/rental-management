@@ -52,6 +52,10 @@ axiosClient.interceptors.response.use(
       }
     }
 
+    if (error.config?.skipToast) {
+      return Promise.reject(error);
+    }
+
     const message = error.response?.data?.message || 'An unexpected error occurred';
     toast.error(message);
     return Promise.reject(error);

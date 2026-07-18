@@ -33,7 +33,8 @@ export const toProductDTO = (product) => {
       color: v.color,
       size: v.size,
       isActive: v.isActive,
-      images: v.images || []
+      images: v.images || [],
+      availableQuantity: v.inventoryItems ? v.inventoryItems.filter(item => item.status === 'AVAILABLE').length : 0
     })) : []
   };
 };

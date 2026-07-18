@@ -9,7 +9,7 @@ export const createPriceListSchema = z.object({
     items: z.array(z.object({
       productVariantId: z.string().uuid('Invalid Product Variant ID'),
       rentalPeriodId: z.string().uuid('Invalid Rental Period ID'),
-      price: z.number().nonnegative('Price must be a non-negative number')
+      price: z.number().positive('Price must be greater than 0')
     })).min(1, 'Price list must contain at least one item')
   })
 });
@@ -23,7 +23,7 @@ export const updatePriceListSchema = z.object({
     items: z.array(z.object({
       productVariantId: z.string().uuid('Invalid Product Variant ID'),
       rentalPeriodId: z.string().uuid('Invalid Rental Period ID'),
-      price: z.number().nonnegative('Price must be a non-negative number')
+      price: z.number().positive('Price must be greater than 0')
     })).optional()
   })
 });

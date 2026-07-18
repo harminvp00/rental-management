@@ -12,51 +12,52 @@ import {
   Wrench,
   BarChart3,
   Settings,
-  Users,
   X,
   CreditCard,
-  Building,
-  ShieldCheck
+  Building
 } from 'lucide-react';
 
 export function Sidebar({ isOpen, onClose }) {
   const location = useLocation();
   const { user } = useSelector((state) => state.auth);
+  const userRole = user?.role || 'CUSTOMER';
 
-  const navGroups = [
+  const rawNavGroups = [
     {
-      title: 'Main Operations',
+      title: 'POS & Operations',
       items: [
-        { name: 'Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
-        { name: 'Rental Orders', path: '/admin/orders', icon: ShoppingBag },
-        { name: 'Pickups & Delivery', path: '/admin/pickups', icon: Truck },
-        { name: 'Store Returns', path: '/admin/returns', icon: RotateCcw }
+        { name: 'Dashboard Overview', path: '/admin/dashboard', icon: LayoutDashboard, adminOnly: false },
+        { name: 'POS Quotations', path: '/admin/quotations', icon: FileText, adminOnly: false },
+        { name: 'Rental Orders', path: '/admin/orders', icon: ShoppingBag, adminOnly: false },
+        { name: 'Pickups (Check-out)', path: '/admin/pickups', icon: Truck, adminOnly: false },
+        { name: 'Returns (Check-in)', path: '/admin/returns', icon: RotateCcw, adminOnly: false }
       ]
     },
     {
       title: 'Catalog & Assets',
       items: [
-        { name: 'Products & SKUs', path: '/admin/products', icon: Package },
-        { name: 'Asset Barcodes', path: '/admin/inventory', icon: Layers },
-        { name: 'Pricelists & Rates', path: '/admin/pricelists', icon: CreditCard }
+        { name: 'Products & SKUs', path: '/admin/products', icon: Package, adminOnly: false },
+        { name: 'Asset Barcodes', path: '/admin/inventory', icon: Layers, adminOnly: false },
+        { name: 'Pricelists & Rates', path: '/admin/pricelists', icon: CreditCard, adminOnly: true }
       ]
     },
     {
-      title: 'POS & Operations',
+      title: 'Maintenance & Settings',
       items: [
-        { name: 'In-Store Quotes', path: '/admin/quotations', icon: FileText },
-        { name: 'Security Deposits', path: '/admin/payments', icon: ShieldCheck },
-        { name: 'Workstation Repairs', path: '/admin/repairs', icon: Wrench }
-      ]
-    },
-    {
-      title: 'Administration',
-      items: [
-        { name: 'Business Reports', path: '/admin/reports', icon: BarChart3 },
-        { name: 'System Settings', path: '/admin/settings', icon: Settings }
+        { name: 'Repairs & Damages', path: '/admin/repairs', icon: Wrench, adminOnly: false },
+        { name: 'Business Reports', path: '/admin/reports', icon: BarChart3, adminOnly: true },
+        { name: 'System Settings', path: '/admin/settings', icon: Settings, adminOnly: true }
       ]
     }
   ];
+
+  // Filter menu items for EMPLOYEE role vs ADMIN super-user
+  const navGroups = rawNavGroups
+    .map(g => ({
+      ...g,
+      items: g.items.filter(i => userRole === 'ADMIN' || !i.adminOnly)
+    }))
+    .filter(g => g.items.length > 0);
 
   return (
     <>
@@ -83,7 +84,9 @@ export function Sidebar({ isOpen, onClose }) {
               </div>
               <div className="flex flex-col">
                 <span className="text-sm font-extrabold text-neutral-900 leading-tight">RentPe ERP</span>
-                <span className="text-[10px] text-neutral-500 font-semibold uppercase tracking-wider">Enterprise Management</span>
+                <span className="text-[10px] text-neutral-500 font-semibold uppercase tracking-wider">
+                  {userRole === 'ADMIN' ? 'System Administrator' : 'Staff Workspace'}
+                </span>
               </div>
             </Link>
             <button
@@ -132,14 +135,14 @@ export function Sidebar({ isOpen, onClose }) {
         <div className="p-4 border-t border-neutral-200 bg-neutral-50">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-full bg-neutral-900 text-white font-bold text-xs flex items-center justify-center shadow-xs">
-              {user?.fullName?.charAt(0) || 'A'}
+              {user?.fullName?.charAt(0) || 'U'}
             </div>
             <div className="flex flex-col min-w-0 flex-1">
               <span className="text-xs font-bold text-neutral-900 truncate">
-                {user?.fullName || 'Admin User'}
+                {user?.fullName || 'User'}
               </span>
               <span className="text-[10px] text-neutral-500 uppercase font-semibold tracking-wider">
-                {user?.role || 'ADMIN'}
+                {userRole}
               </span>
             </div>
           </div>

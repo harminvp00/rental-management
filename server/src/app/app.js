@@ -21,6 +21,8 @@ import productVariantsRoutes from '../modules/productVariants/productVariants.ro
 import rentalPeriodsRoutes from '../modules/rentalPeriods/rentalPeriods.routes.js';
 import priceListsRoutes from '../modules/priceLists/priceLists.routes.js';
 import inventoryRoutes from '../modules/inventory/inventory.routes.js';
+import cartRoutes from '../modules/cart/cart.routes.js';
+import quotationsRoutes from '../modules/quotations/quotations.routes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -68,6 +70,8 @@ app.use('/variants', productVariantsRoutes);
 app.use('/rental-periods', rentalPeriodsRoutes);
 app.use('/price-lists', priceListsRoutes);
 app.use('/inventory', inventoryRoutes);
+app.use('/cart', cartRoutes);
+app.use('/quotations', quotationsRoutes);
 
 // Health Check Endpoint
 app.get('/health', (req, res) => {

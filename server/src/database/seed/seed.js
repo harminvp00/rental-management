@@ -7,6 +7,7 @@ async function main() {
   console.log('🌱 Starting full database seed for Enterprise Rental System...');
 
   // Clean existing seed tables to allow re-seeding
+  await prisma.employeeFeaturePermission.deleteMany();
   await prisma.inventoryItem.deleteMany();
   await prisma.priceListItem.deleteMany();
   await prisma.priceList.deleteMany();
@@ -63,6 +64,38 @@ async function main() {
 
   console.log('✅ Users seeded');
 
+  // Seed System Features for permission checks
+  const featCatalog = await prisma.feature.upsert({
+    where: { code: 'CATALOG_MANAGE' },
+    update: {},
+    create: { code: 'CATALOG_MANAGE', name: 'Manage Catalog Products & Categories' }
+  });
+
+  const featInventory = await prisma.feature.upsert({
+    where: { code: 'INVENTORY_MANAGE' },
+    update: {},
+    create: { code: 'INVENTORY_MANAGE', name: 'Manage Physical Asset Inventory Barcodes' }
+  });
+
+  const featPricing = await prisma.feature.upsert({
+    where: { code: 'PRICING_MANAGE' },
+    update: {},
+    create: { code: 'PRICING_MANAGE', name: 'Manage Master Price Lists' }
+  });
+
+  console.log('✅ System Features seeded');
+
+  // Grant Employee permissions
+  await prisma.employeeFeaturePermission.createMany({
+    data: [
+      { employeeId: employeeUser.id, featureId: featCatalog.id, isAllowed: true },
+      { employeeId: employeeUser.id, featureId: featInventory.id, isAllowed: true },
+      { employeeId: employeeUser.id, featureId: featPricing.id, isAllowed: true }
+    ]
+  });
+
+  console.log('✅ Employee Feature Permissions seeded');
+
   // 3. Customer Address
   await prisma.address.create({
     data: {
@@ -109,13 +142,19 @@ async function main() {
     create: { code: 'DAILY', name: 'Daily Duration (24 Hours)', durationHours: 24 }
   });
 
+  const weeklyPeriod = await prisma.rentalPeriod.upsert({
+    where: { code: 'WEEKLY' },
+    update: {},
+    create: { code: 'WEEKLY', name: 'Weekly Duration (7 Days)', durationHours: 168 }
+  });
+
   const monthlyPeriod = await prisma.rentalPeriod.upsert({
     where: { code: 'MONTHLY' },
     update: {},
     create: { code: 'MONTHLY', name: 'Monthly Duration (30 Days)', durationHours: 720 }
   });
 
-  // 6. Products with Generated Real Image Assets
+  // 6. Products with Clean Upload Paths
   const prodSofa = await prisma.product.create({
     data: {
       categoryId: catFurniture.id,
@@ -130,7 +169,7 @@ async function main() {
             brand: 'IKEA',
             color: 'Emerald Green',
             size: '3-Seater',
-            images: { create: [{ imageUrl: '/uploads/sofa_set_rent_1784379550384.png', isPrimary: true }] }
+            images: { create: [{ imageUrl: '/uploads/sofa.png', isPrimary: true }] }
           }
         ]
       }
@@ -152,7 +191,7 @@ async function main() {
             brand: 'Herman Miller',
             color: 'Black',
             size: 'Executive',
-            images: { create: [{ imageUrl: '/uploads/office_chair_rent_1784379607313.png', isPrimary: true }] }
+            images: { create: [{ imageUrl: '/uploads/chair.png', isPrimary: true }] }
           }
         ]
       }
@@ -174,7 +213,7 @@ async function main() {
             brand: 'Canon',
             color: 'Black',
             size: 'Standard Lens Kit',
-            images: { create: [{ imageUrl: '/uploads/dslr_camera_rent_1784379578229.png', isPrimary: true }] }
+            images: { create: [{ imageUrl: '/uploads/camera.png', isPrimary: true }] }
           }
         ]
       }
@@ -196,7 +235,7 @@ async function main() {
             brand: 'JBL',
             color: 'Black',
             size: 'Dual Tower',
-            images: { create: [{ imageUrl: '/uploads/speaker_system_rent_1784379633539.png', isPrimary: true }] }
+            images: { create: [{ imageUrl: '/uploads/speaker.png', isPrimary: true }] }
           }
         ]
       }
@@ -248,7 +287,7 @@ async function main() {
     include: { variants: true }
   });
 
-  console.log('✅ Products & generated image assets seeded');
+  console.log('✅ Products & clean image URLs seeded');
 
   // 7. Price List Items
   await prisma.priceList.create({
@@ -284,12 +323,7 @@ async function main() {
 
   console.log('✅ Physical Inventory Barcode Assets seeded');
 
-  console.log('\n🎉 FULL SEEDING COMPLETED WITH GENERATED IMAGES & FAKE DATA!');
-  console.log('---------------------------------------------------------');
-  console.log('🔑 ADMIN Credentials:      admin@rentalhub.com    / Admin@123');
-  console.log('🔑 EMPLOYEE Credentials:   employee@rentalhub.com / Employee@123');
-  console.log('🔑 CUSTOMER Credentials:   customer@rentalhub.com / Customer@123');
-  console.log('---------------------------------------------------------\n');
+  console.log('\n🎉 SEEDING COMPLETED WITH CLEAN IMAGE ALIASES!');
 }
 
 main()
