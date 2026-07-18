@@ -1,0 +1,1 @@
+// rentals types barrel export

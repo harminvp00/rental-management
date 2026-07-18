@@ -1,0 +1,1 @@
+// rentals constants barrel export

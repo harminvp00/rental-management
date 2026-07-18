@@ -1,0 +1,1 @@
+// inventory constants module layer

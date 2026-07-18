@@ -1,0 +1,1 @@
+// products pages barrel export

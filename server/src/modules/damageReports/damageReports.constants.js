@@ -1,0 +1,1 @@
+// damageReports constants module layer

@@ -1,0 +1,1 @@
+// rentals constants module layer

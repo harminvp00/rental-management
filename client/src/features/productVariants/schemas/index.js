@@ -1,0 +1,1 @@
+// productVariants schemas barrel export

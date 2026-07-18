@@ -1,0 +1,1 @@
+// warehouses components barrel export

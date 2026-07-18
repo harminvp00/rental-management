@@ -1,0 +1,1 @@
+// productVariants constants module layer

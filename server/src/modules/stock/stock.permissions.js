@@ -1,0 +1,1 @@
+// stock permissions module layer

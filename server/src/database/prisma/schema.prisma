@@ -1,0 +1,1094 @@
+// Prisma Schema for Enterprise Rental Management System (Prisma v6)
+// Generated from rental_management_schema.sql (PostgreSQL 16)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// ENUMS
+// ============================================================================
+
+enum UserRole {
+  ADMIN
+  EMPLOYEE
+  CUSTOMER
+
+  @@map("user_role_enum")
+}
+
+enum AddressType {
+  BILLING
+  SHIPPING
+  BOTH
+
+  @@map("address_type_enum")
+}
+
+enum InventoryStatus {
+  AVAILABLE
+  RESERVED
+  RENTED
+  IN_TRANSIT
+  IN_REPAIR
+  DAMAGED
+  RETIRED
+
+  @@map("inventory_status_enum")
+}
+
+enum InventoryCondition {
+  NEW
+  GOOD
+  FAIR
+  DAMAGED
+  UNUSABLE
+
+  @@map("inventory_condition_enum")
+}
+
+enum ReservationStatus {
+  PENDING
+  CONFIRMED
+  EXPIRED
+  CANCELLED
+  CONVERTED
+
+  @@map("reservation_status_enum")
+}
+
+enum CartStatus {
+  ACTIVE
+  CHECKED_OUT
+  ABANDONED
+
+  @@map("cart_status_enum")
+}
+
+enum QuotationStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  REJECTED
+  EXPIRED
+
+  @@map("quotation_status_enum")
+}
+
+enum RentalOrderStatus {
+  PENDING_PAYMENT
+  CONFIRMED
+  PICKED_UP
+  ACTIVE
+  RETURNED
+  COMPLETED
+  CANCELLED
+
+  @@map("rental_order_status_enum")
+}
+
+enum RentalOrderItemStatus {
+  RESERVED
+  PICKED_UP
+  RETURNED
+  CANCELLED
+  DAMAGED
+
+  @@map("rental_order_item_status_enum")
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  UPI
+  BANK_TRANSFER
+
+  @@map("payment_method_enum")
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+
+  @@map("payment_status_enum")
+}
+
+enum DepositStatus {
+  HELD
+  PARTIALLY_REFUNDED
+  REFUNDED
+  FORFEITED
+
+  @@map("deposit_status_enum")
+}
+
+enum RefundStatus {
+  PENDING
+  PROCESSED
+  REJECTED
+
+  @@map("refund_status_enum")
+}
+
+enum ChargeType {
+  TAX
+  DELIVERY
+  SERVICE
+  LATE_FEE
+  DISCOUNT
+  OTHER
+
+  @@map("charge_type_enum")
+}
+
+enum LateFeeRateType {
+  PERCENTAGE_PER_DAY
+  FIXED_PER_DAY
+  FIXED_PER_HOUR
+
+  @@map("late_fee_rate_type_enum")
+}
+
+enum PenaltyType {
+  LATE_FEE
+  DAMAGE
+  LOST_ITEM
+  OTHER
+
+  @@map("penalty_type_enum")
+}
+
+enum PenaltyStatus {
+  PENDING
+  WAIVED
+  CHARGED
+  PAID
+
+  @@map("penalty_status_enum")
+}
+
+enum TaskStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  FAILED
+
+  @@map("task_status_enum")
+}
+
+enum DamageSeverity {
+  MINOR
+  MODERATE
+  SEVERE
+  TOTAL_LOSS
+
+  @@map("damage_severity_enum")
+}
+
+enum DamageStatus {
+  REPORTED
+  UNDER_REVIEW
+  REPAIR_ORDERED
+  RESOLVED
+  WRITTEN_OFF
+
+  @@map("damage_status_enum")
+}
+
+enum RepairStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+
+  @@map("repair_status_enum")
+}
+
+enum RentalPeriodCode {
+  HOURLY
+  DAILY
+  WEEKLY
+  MONTHLY
+
+  @@map("rental_period_code_enum")
+}
+
+enum NotificationType {
+  SYSTEM
+  RESERVATION
+  PAYMENT
+  RENTAL
+  RETURN
+  PENALTY
+  GENERAL
+
+  @@map("notification_type_enum")
+}
+
+enum SettingDatatype {
+  STRING
+  NUMBER
+  BOOLEAN
+  JSON
+
+  @@map("setting_datatype_enum")
+}
+
+enum AuditAction {
+  INSERT
+  UPDATE
+  DELETE
+
+  @@map("audit_action_enum")
+}
+
+// ============================================================================
+// MODELS
+// ============================================================================
+
+model User {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  role         UserRole
+  fullName     String    @map("full_name")
+  email        String    @unique
+  phone        String?
+  passwordHash String    @map("password_hash")
+  isActive     Boolean   @default(true) @map("is_active")
+  lastLoginAt  DateTime? @map("last_login_at") @db.Timestamptz
+  isDeleted    Boolean   @default(false) @map("is_deleted")
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz
+  deletedBy    String?   @map("deleted_by") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  createdBy    String?   @map("created_by") @db.Uuid
+  updatedBy    String?   @map("updated_by") @db.Uuid
+
+  // Relations
+  deletedByUser        User?                        @relation("UserDeletedBy", fields: [deletedBy], references: [id])
+  deletedUsers         User[]                       @relation("UserDeletedBy")
+  addresses            Address[]                    @relation("UserAddresses")
+  createdAddresses     Address[]                    @relation("AddressCreatedBy")
+  updatedAddresses     Address[]                    @relation("AddressUpdatedBy")
+  deletedAddresses     Address[]                    @relation("AddressDeletedBy")
+  featurePermissions   EmployeeFeaturePermission[]  @relation("EmployeePermissions")
+  createdCategories    Category[]                   @relation("CategoryCreatedBy")
+  updatedCategories    Category[]                   @relation("CategoryUpdatedBy")
+  deletedCategories    Category[]                   @relation("CategoryDeletedBy")
+  createdProducts      Product[]                    @relation("ProductCreatedBy")
+  updatedProducts      Product[]                    @relation("ProductUpdatedBy")
+  deletedProducts      Product[]                    @relation("ProductDeletedBy")
+  createdVariants      ProductVariant[]             @relation("VariantCreatedBy")
+  updatedVariants      ProductVariant[]             @relation("VariantUpdatedBy")
+  deletedVariants      ProductVariant[]             @relation("VariantDeletedBy")
+  createdPriceLists    PriceList[]                  @relation("PriceListCreatedBy")
+  updatedPriceLists    PriceList[]                  @relation("PriceListUpdatedBy")
+  createdInventory     InventoryItem[]              @relation("InventoryCreatedBy")
+  updatedInventory     InventoryItem[]              @relation("InventoryUpdatedBy")
+  deletedInventory     InventoryItem[]              @relation("InventoryDeletedBy")
+  reservations         Reservation[]                @relation("CustomerReservations")
+  createdReservations  Reservation[]                @relation("ReservationCreatedBy")
+  updatedReservations  Reservation[]                @relation("ReservationUpdatedBy")
+  shoppingCarts        ShoppingCart[]               @relation("CustomerCarts")
+  quotations           Quotation[]                  @relation("CustomerQuotations")
+  createdQuotations    Quotation[]                  @relation("QuotationCreatedBy")
+  updatedQuotations    Quotation[]                  @relation("QuotationUpdatedBy")
+  rentalOrders         RentalOrder[]                @relation("CustomerOrders")
+  createdRentalOrders  RentalOrder[]                @relation("OrderCreatedByEmployee")
+  authoredRentalOrders RentalOrder[]                @relation("OrderCreatedBy")
+  updatedRentalOrders  RentalOrder[]                @relation("OrderUpdatedBy")
+  deletedRentalOrders  RentalOrder[]                @relation("OrderDeletedBy")
+  createdPayments      Payment[]                    @relation("PaymentCreatedBy")
+  createdDeposits      SecurityDeposit[]            @relation("DepositCreatedBy")
+  updatedDeposits      SecurityDeposit[]            @relation("DepositUpdatedBy")
+  createdRefunds       Refund[]                     @relation("RefundCreatedBy")
+  updatedRefunds       Refund[]                     @relation("RefundUpdatedBy")
+  createdChargeMasters ChargeMaster[]               @relation("ChargeMasterCreatedBy")
+  updatedChargeMasters ChargeMaster[]               @relation("ChargeMasterUpdatedBy")
+  createdLateFeeRules  LateFeeRule[]                @relation("LateFeeRuleCreatedBy")
+  updatedLateFeeRules  LateFeeRule[]                @relation("LateFeeRuleUpdatedBy")
+  createdPenalties     Penalty[]                    @relation("PenaltyCreatedBy")
+  updatedPenalties     Penalty[]                    @relation("PenaltyUpdatedBy")
+  assignedPickups      PickupTask[]                 @relation("PickupAssignedEmployee")
+  createdPickups       PickupTask[]                 @relation("PickupCreatedBy")
+  updatedPickups       PickupTask[]                 @relation("PickupUpdatedBy")
+  assignedReturns      ReturnTask[]                 @relation("ReturnAssignedEmployee")
+  createdReturns       ReturnTask[]                 @relation("ReturnCreatedBy")
+  updatedReturns       ReturnTask[]                 @relation("ReturnUpdatedBy")
+  reportedDamages      DamageReport[]               @relation("DamageReportedBy")
+  createdDamages       DamageReport[]               @relation("DamageCreatedBy")
+  updatedDamages       DamageReport[]               @relation("DamageUpdatedBy")
+  createdRepairs       RepairOrder[]                @relation("RepairCreatedBy")
+  updatedRepairs       RepairOrder[]                @relation("RepairUpdatedBy")
+  createdSettings      Setting[]                    @relation("SettingCreatedBy")
+  updatedSettings      Setting[]                    @relation("SettingUpdatedBy")
+  notifications        Notification[]               @relation("UserNotifications")
+  activityLogs         ActivityLog[]                @relation("UserActivityLogs")
+  auditLogs            AuditLog[]                   @relation("UserAuditLogs")
+
+  @@index([role], map: "idx_users_role")
+  @@map("users")
+}
+
+model Address {
+  id          String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String      @map("user_id") @db.Uuid
+  addressType AddressType @default(SHIPPING) @map("address_type")
+  line1       String
+  line2       String?
+  city        String
+  state       String
+  country     String
+  postalCode  String      @map("postal_code")
+  isDefault   Boolean     @default(false) @map("is_default")
+  isDeleted   Boolean     @default(false) @map("is_deleted")
+  deletedAt   DateTime?   @map("deleted_at") @db.Timestamptz
+  deletedBy   String?     @map("deleted_by") @db.Uuid
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  createdBy   String?     @map("created_by") @db.Uuid
+  updatedBy   String?     @map("updated_by") @db.Uuid
+
+  // Relations
+  user      User  @relation("UserAddresses", fields: [userId], references: [id], onDelete: Cascade)
+  createdUser User? @relation("AddressCreatedBy", fields: [createdBy], references: [id])
+  updatedUser User? @relation("AddressUpdatedBy", fields: [updatedBy], references: [id])
+  deletedUser User? @relation("AddressDeletedBy", fields: [deletedBy], references: [id])
+
+  @@index([userId], map: "idx_addresses_user")
+  @@map("addresses")
+}
+
+model Feature {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code        String   @unique
+  name        String
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  // Relations
+  permissions EmployeeFeaturePermission[]
+
+  @@map("features")
+}
+
+model EmployeeFeaturePermission {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employeeId String   @map("employee_id") @db.Uuid
+  featureId  String   @map("feature_id") @db.Uuid
+  isAllowed  Boolean  @default(true) @map("is_allowed")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  createdBy  String?  @map("created_by") @db.Uuid
+  updatedBy  String?  @map("updated_by") @db.Uuid
+
+  // Relations
+  employee User    @relation("EmployeePermissions", fields: [employeeId], references: [id], onDelete: Cascade)
+  feature  Feature @relation(fields: [featureId], references: [id], onDelete: Cascade)
+
+  @@unique([employeeId, featureId], map: "uq_employee_feature")
+  @@index([employeeId], map: "idx_efp_employee")
+  @@map("employee_feature_permissions")
+}
+
+model Category {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  parentCategoryId String?   @map("parent_category_id") @db.Uuid
+  name             String
+  slug             String    @unique(map: "uq_categories_slug")
+  description      String?
+  isActive         Boolean   @default(true) @map("is_active")
+  isDeleted        Boolean   @default(false) @map("is_deleted")
+  deletedAt        DateTime? @map("deleted_at") @db.Timestamptz
+  deletedBy        String?   @map("deleted_by") @db.Uuid
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  createdBy        String?   @map("created_by") @db.Uuid
+  updatedBy        String?   @map("updated_by") @db.Uuid
+
+  // Relations
+  parentCategory  Category?      @relation("CategoryToCategory", fields: [parentCategoryId], references: [id], onDelete: Restrict)
+  childCategories Category[]     @relation("CategoryToCategory")
+  createdUser     User?          @relation("CategoryCreatedBy", fields: [createdBy], references: [id])
+  updatedUser     User?          @relation("CategoryUpdatedBy", fields: [updatedBy], references: [id])
+  deletedUser     User?          @relation("CategoryDeletedBy", fields: [deletedBy], references: [id])
+  products        Product[]
+  lateFeeRules    LateFeeRule[]
+
+  @@index([parentCategoryId], map: "idx_categories_parent")
+  @@map("categories")
+}
+
+model Product {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  categoryId  String    @map("category_id") @db.Uuid
+  name        String
+  slug        String    @unique(map: "uq_products_slug")
+  description String?
+  isActive    Boolean   @default(true) @map("is_active")
+  isDeleted   Boolean   @default(false) @map("is_deleted")
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
+  deletedBy   String?   @map("deleted_by") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  createdBy   String?   @map("created_by") @db.Uuid
+  updatedBy   String?   @map("updated_by") @db.Uuid
+
+  // Relations
+  category    Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  createdUser User?            @relation("ProductCreatedBy", fields: [createdBy], references: [id])
+  updatedUser User?            @relation("ProductUpdatedBy", fields: [updatedBy], references: [id])
+  deletedUser User?            @relation("ProductDeletedBy", fields: [deletedBy], references: [id])
+  variants    ProductVariant[]
+
+  @@index([categoryId], map: "idx_products_category")
+  @@map("products")
+}
+
+model ProductVariant {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  productId    String    @map("product_id") @db.Uuid
+  sku          String    @unique(map: "uq_product_variants_sku")
+  brand        String?
+  manufacturer String?
+  color        String?
+  size         String?
+  isActive     Boolean   @default(true) @map("is_active")
+  isDeleted    Boolean   @default(false) @map("is_deleted")
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz
+  deletedBy    String?   @map("deleted_by") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  createdBy    String?   @map("created_by") @db.Uuid
+  updatedBy    String?   @map("updated_by") @db.Uuid
+
+  // Relations
+  product           Product             @relation(fields: [productId], references: [id], onDelete: Restrict)
+  createdUser       User?               @relation("VariantCreatedBy", fields: [createdBy], references: [id])
+  updatedUser       User?               @relation("VariantUpdatedBy", fields: [updatedBy], references: [id])
+  deletedUser       User?               @relation("VariantDeletedBy", fields: [deletedBy], references: [id])
+  images            ProductImage[]
+  priceListItems    PriceListItem[]
+  inventoryItems    InventoryItem[]
+  shoppingCartItems ShoppingCartItem[]
+  quotationItems    QuotationItem[]
+  rentalOrderItems  RentalOrderItem[]
+
+  @@index([productId], map: "idx_variants_product")
+  @@map("product_variants")
+}
+
+model ProductImage {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  productVariantId String   @map("product_variant_id") @db.Uuid
+  imageUrl         String   @map("image_url")
+  sortOrder        Int      @default(0) @map("sort_order")
+  isPrimary        Boolean  @default(false) @map("is_primary")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  // Relations
+  productVariant ProductVariant @relation(fields: [productVariantId], references: [id], onDelete: Cascade)
+
+  @@index([productVariantId, sortOrder], map: "idx_images_variant")
+  @@map("product_images")
+}
+
+model RentalPeriod {
+  id            String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code          RentalPeriodCode @unique
+  name          String
+  durationHours Decimal          @map("duration_hours") @db.Decimal(10, 2)
+  isActive      Boolean          @default(true) @map("is_active")
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  // Relations
+  priceListItems    PriceListItem[]
+  shoppingCartItems ShoppingCartItem[]
+  quotationItems    QuotationItem[]
+  rentalOrderItems  RentalOrderItem[]
+
+  @@map("rental_periods")
+}
+
+model PriceList {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String
+  isActive  Boolean   @default(true) @map("is_active")
+  validFrom DateTime  @map("valid_from") @db.Date
+  validTo   DateTime? @map("valid_to") @db.Date
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  createdBy String?   @map("created_by") @db.Uuid
+  updatedBy String?   @map("updated_by") @db.Uuid
+
+  // Relations
+  createdUser User?           @relation("PriceListCreatedBy", fields: [createdBy], references: [id])
+  updatedUser User?           @relation("PriceListUpdatedBy", fields: [updatedBy], references: [id])
+  items       PriceListItem[]
+
+  @@index([isActive, validFrom, validTo], map: "idx_price_lists_active")
+  @@map("price_lists")
+}
+
+model PriceListItem {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  priceListId      String   @map("price_list_id") @db.Uuid
+  productVariantId String   @map("product_variant_id") @db.Uuid
+  rentalPeriodId   String   @map("rental_period_id") @db.Uuid
+  price            Decimal  @db.Decimal(12, 2)
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  // Relations
+  priceList      PriceList      @relation(fields: [priceListId], references: [id], onDelete: Cascade)
+  productVariant ProductVariant @relation(fields: [productVariantId], references: [id], onDelete: Restrict)
+  rentalPeriod   RentalPeriod   @relation(fields: [rentalPeriodId], references: [id], onDelete: Restrict)
+
+  @@unique([priceListId, productVariantId, rentalPeriodId], map: "uq_price_list_variant_period")
+  @@index([productVariantId, rentalPeriodId], map: "idx_pli_variant_period")
+  @@map("price_list_items")
+}
+
+model InventoryItem {
+  id                        String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  productVariantId          String             @map("product_variant_id") @db.Uuid
+  assetCode                 String             @unique(map: "uq_inventory_items_asset_code") @map("asset_code")
+  status                    InventoryStatus    @default(AVAILABLE)
+  condition                 InventoryCondition @default(NEW)
+  currentReservationId      String?            @unique(map: "uq_inventory_current_reservation") @map("current_reservation_id") @db.Uuid
+  currentRentalOrderItemId String?            @unique(map: "uq_inventory_current_rental_item") @map("current_rental_order_item_id") @db.Uuid
+  location                  String?
+  version                   Int                @default(0)
+  isDeleted                 Boolean            @default(false) @map("is_deleted")
+  deletedAt                 DateTime?          @map("deleted_at") @db.Timestamptz
+  deletedBy                 String?            @map("deleted_by") @db.Uuid
+  createdAt                 DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt                 DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  createdBy                 String?            @map("created_by") @db.Uuid
+  updatedBy                 String?            @map("updated_by") @db.Uuid
+
+  // Relations
+  productVariant         ProductVariant    @relation(fields: [productVariantId], references: [id], onDelete: Restrict)
+  currentReservation     Reservation?      @relation("CurrentItemReservation", fields: [currentReservationId], references: [id], onDelete: SetNull)
+  currentRentalOrderItem RentalOrderItem?  @relation("CurrentRentalItem", fields: [currentRentalOrderItemId], references: [id], onDelete: SetNull)
+  createdUser            User?             @relation("InventoryCreatedBy", fields: [createdBy], references: [id])
+  updatedUser            User?             @relation("InventoryUpdatedBy", fields: [updatedBy], references: [id])
+  deletedUser            User?             @relation("InventoryDeletedBy", fields: [deletedBy], references: [id])
+  reservations           Reservation[]     @relation("ItemReservations")
+  rentalOrderItems       RentalOrderItem[] @relation("ItemRentalOrders")
+  damageReports          DamageReport[]
+  repairOrders           RepairOrder[]
+
+  @@index([status], map: "idx_inventory_status")
+  @@map("inventory_items")
+}
+
+model Reservation {
+  id              String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  customerId      String            @map("customer_id") @db.Uuid
+  inventoryItemId String            @map("inventory_item_id") @db.Uuid
+  cartItemId      String?           @map("cart_item_id") @db.Uuid
+  status          ReservationStatus @default(PENDING)
+  startDate       DateTime          @map("start_date") @db.Timestamptz
+  endDate         DateTime          @map("end_date") @db.Timestamptz
+  expiresAt       DateTime          @map("expires_at") @db.Timestamptz
+  version         Int               @default(0)
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  createdBy       String?           @map("created_by") @db.Uuid
+  updatedBy       String?           @map("updated_by") @db.Uuid
+
+  // Relations
+  customer                 User              @relation("CustomerReservations", fields: [customerId], references: [id], onDelete: Restrict)
+  inventoryItem            InventoryItem     @relation("ItemReservations", fields: [inventoryItemId], references: [id], onDelete: Restrict)
+  cartItem                 ShoppingCartItem? @relation(fields: [cartItemId], references: [id], onDelete: SetNull)
+  createdUser              User?             @relation("ReservationCreatedBy", fields: [createdBy], references: [id])
+  updatedUser              User?             @relation("ReservationUpdatedBy", fields: [updatedBy], references: [id])
+  activeItemForReservation InventoryItem?    @relation("CurrentItemReservation")
+
+  @@index([expiresAt], map: "idx_reservations_expiry_sweep")
+  @@index([customerId], map: "idx_reservations_customer")
+  @@index([inventoryItemId], map: "idx_reservations_inventory")
+  @@map("reservations")
+}
+
+model ShoppingCart {
+  id         String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  customerId String     @map("customer_id") @db.Uuid
+  status     CartStatus @default(ACTIVE)
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  // Relations
+  customer User               @relation("CustomerCarts", fields: [customerId], references: [id], onDelete: Cascade)
+  items    ShoppingCartItem[]
+
+  @@map("shopping_carts")
+}
+
+model ShoppingCartItem {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cartId           String   @map("cart_id") @db.Uuid
+  productVariantId String   @map("product_variant_id") @db.Uuid
+  rentalPeriodId   String   @map("rental_period_id") @db.Uuid
+  startDate        DateTime @map("start_date") @db.Timestamptz
+  endDate          DateTime @map("end_date") @db.Timestamptz
+  quantity         Int      @default(1)
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  // Relations
+  cart           ShoppingCart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  productVariant ProductVariant  @relation(fields: [productVariantId], references: [id], onDelete: Restrict)
+  rentalPeriod   RentalPeriod    @relation(fields: [rentalPeriodId], references: [id], onDelete: Restrict)
+  reservations   Reservation[]
+
+  @@index([cartId], map: "idx_cart_items_cart")
+  @@map("shopping_cart_items")
+}
+
+model Quotation {
+  id              String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  customerId      String          @map("customer_id") @db.Uuid
+  quotationNumber String          @unique(map: "uq_quotations_number") @map("quotation_number")
+  status          QuotationStatus @default(DRAFT)
+  validUntil      DateTime?       @map("valid_until") @db.Date
+  subtotalAmount  Decimal         @default(0) @map("subtotal_amount") @db.Decimal(12, 2)
+  totalAmount     Decimal         @default(0) @map("total_amount") @db.Decimal(12, 2)
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  createdBy       String?         @map("created_by") @db.Uuid
+  updatedBy       String?         @map("updated_by") @db.Uuid
+
+  // Relations
+  customer     User            @relation("CustomerQuotations", fields: [customerId], references: [id], onDelete: Restrict)
+  createdUser  User?           @relation("QuotationCreatedBy", fields: [createdBy], references: [id])
+  updatedUser  User?           @relation("QuotationUpdatedBy", fields: [updatedBy], references: [id])
+  items        QuotationItem[]
+  rentalOrders RentalOrder[]
+
+  @@index([customerId, status], map: "idx_quotations_customer_status")
+  @@map("quotations")
+}
+
+model QuotationItem {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  quotationId      String    @map("quotation_id") @db.Uuid
+  productVariantId String    @map("product_variant_id") @db.Uuid
+  rentalPeriodId   String    @map("rental_period_id") @db.Uuid
+  quantity         Int       @default(1)
+  unitPrice        Decimal   @map("unit_price") @db.Decimal(12, 2)
+  startDate        DateTime? @map("start_date") @db.Timestamptz
+  endDate          DateTime? @map("end_date") @db.Timestamptz
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  // Relations
+  quotation      Quotation      @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  productVariant ProductVariant @relation(fields: [productVariantId], references: [id], onDelete: Restrict)
+  rentalPeriod   RentalPeriod   @relation(fields: [rentalPeriodId], references: [id], onDelete: Restrict)
+
+  @@index([quotationId], map: "idx_quotation_items_quotation")
+  @@map("quotation_items")
+}
+
+model RentalOrder {
+  id                  String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderNumber         String            @unique(map: "uq_rental_orders_number") @map("order_number")
+  customerId          String            @map("customer_id") @db.Uuid
+  createdByEmployeeId String?           @map("created_by_employee_id") @db.Uuid
+  quotationId         String?           @map("quotation_id") @db.Uuid
+  status              RentalOrderStatus @default(PENDING_PAYMENT)
+  startDate           DateTime          @map("start_date") @db.Timestamptz
+  endDate             DateTime          @map("end_date") @db.Timestamptz
+  subtotalAmount      Decimal           @default(0) @map("subtotal_amount") @db.Decimal(12, 2)
+  chargesAmount       Decimal           @default(0) @map("charges_amount") @db.Decimal(12, 2)
+  depositAmount       Decimal           @default(0) @map("deposit_amount") @db.Decimal(12, 2)
+  totalAmount         Decimal           @default(0) @map("total_amount") @db.Decimal(12, 2)
+  version             Int               @default(0)
+  isDeleted           Boolean           @default(false) @map("is_deleted")
+  deletedAt           DateTime?         @map("deleted_at") @db.Timestamptz
+  deletedBy           String?           @map("deleted_by") @db.Uuid
+  createdAt           DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  createdBy           String?           @map("created_by") @db.Uuid
+  updatedBy           String?           @map("updated_by") @db.Uuid
+
+  // Relations
+  customer          User              @relation("CustomerOrders", fields: [customerId], references: [id], onDelete: Restrict)
+  createdByEmployee User?             @relation("OrderCreatedByEmployee", fields: [createdByEmployeeId], references: [id], onDelete: SetNull)
+  quotation         Quotation?        @relation(fields: [quotationId], references: [id], onDelete: SetNull)
+  createdUser       User?             @relation("OrderCreatedBy", fields: [createdBy], references: [id])
+  updatedUser       User?             @relation("OrderUpdatedBy", fields: [updatedBy], references: [id])
+  deletedUser       User?             @relation("OrderDeletedBy", fields: [deletedBy], references: [id])
+  items             RentalOrderItem[]
+  payments          Payment[]
+  securityDeposits  SecurityDeposit[]
+  refunds           Refund[]
+  orderCharges      OrderCharge[]
+  penalties         Penalty[]
+  pickupTasks       PickupTask[]
+  returnTasks       ReturnTask[]
+
+  @@index([customerId], map: "idx_rental_orders_customer")
+  @@index([status], map: "idx_rental_orders_status")
+  @@index([startDate, endDate], map: "idx_rental_orders_dates")
+  @@map("rental_orders")
+}
+
+model RentalOrderItem {
+  id               String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  rentalOrderId    String                @map("rental_order_id") @db.Uuid
+  inventoryItemId  String                @map("inventory_item_id") @db.Uuid
+  productVariantId String                @map("product_variant_id") @db.Uuid
+  rentalPeriodId   String                @map("rental_period_id") @db.Uuid
+  unitPrice        Decimal               @map("unit_price") @db.Decimal(12, 2)
+  startDate        DateTime              @map("start_date") @db.Timestamptz
+  endDate          DateTime              @map("end_date") @db.Timestamptz
+  itemStatus       RentalOrderItemStatus @default(RESERVED) @map("item_status")
+  createdAt        DateTime              @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  // Relations
+  rentalOrder              RentalOrder    @relation(fields: [rentalOrderId], references: [id], onDelete: Cascade)
+  inventoryItem            InventoryItem  @relation("ItemRentalOrders", fields: [inventoryItemId], references: [id], onDelete: Restrict)
+  productVariant           ProductVariant @relation(fields: [productVariantId], references: [id], onDelete: Restrict)
+  rentalPeriod             RentalPeriod   @relation(fields: [rentalPeriodId], references: [id], onDelete: Restrict)
+  activeItemForRentalOrder InventoryItem? @relation("CurrentRentalItem")
+  penalties                Penalty[]
+  damageReports            DamageReport[]
+
+  @@index([rentalOrderId], map: "idx_roi_order")
+  @@index([inventoryItemId], map: "idx_roi_inventory")
+  @@map("rental_order_items")
+}
+
+model Payment {
+  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  rentalOrderId   String        @map("rental_order_id") @db.Uuid
+  amount          Decimal       @db.Decimal(12, 2)
+  method          PaymentMethod
+  status          PaymentStatus @default(PENDING)
+  referenceNumber String?       @map("reference_number")
+  paidAt          DateTime?     @map("paid_at") @db.Timestamptz
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  createdBy       String?       @map("created_by") @db.Uuid
+
+  // Relations
+  rentalOrder RentalOrder @relation(fields: [rentalOrderId], references: [id], onDelete: Restrict)
+  createdUser User?       @relation("PaymentCreatedBy", fields: [createdBy], references: [id])
+
+  @@index([rentalOrderId], map: "idx_payments_order")
+  @@index([status], map: "idx_payments_status")
+  @@map("payments")
+}
+
+model SecurityDeposit {
+  id            String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  rentalOrderId String        @map("rental_order_id") @db.Uuid
+  amount        Decimal       @db.Decimal(12, 2)
+  status        DepositStatus @default(HELD)
+  heldAt        DateTime      @default(now()) @map("held_at") @db.Timestamptz
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  createdBy     String?       @map("created_by") @db.Uuid
+  updatedBy     String?       @map("updated_by") @db.Uuid
+
+  // Relations
+  rentalOrder RentalOrder @relation(fields: [rentalOrderId], references: [id], onDelete: Restrict)
+  createdUser User?       @relation("DepositCreatedBy", fields: [createdBy], references: [id])
+  updatedUser User?       @relation("DepositUpdatedBy", fields: [updatedBy], references: [id])
+  refunds     Refund[]
+
+  @@index([rentalOrderId], map: "idx_deposits_order")
+  @@map("security_deposits")
+}
+
+model Refund {
+  id                String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  securityDepositId String       @map("security_deposit_id") @db.Uuid
+  rentalOrderId     String       @map("rental_order_id") @db.Uuid
+  amount            Decimal      @db.Decimal(12, 2)
+  reason            String?
+  status            RefundStatus @default(PENDING)
+  processedAt       DateTime?    @map("processed_at") @db.Timestamptz
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  createdBy         String?      @map("created_by") @db.Uuid
+  updatedBy         String?      @map("updated_by") @db.Uuid
+
+  // Relations
+  securityDeposit SecurityDeposit @relation(fields: [securityDepositId], references: [id], onDelete: Restrict)
+  rentalOrder     RentalOrder     @relation(fields: [rentalOrderId], references: [id], onDelete: Restrict)
+  createdUser     User?           @relation("RefundCreatedBy", fields: [createdBy], references: [id])
+  updatedUser     User?           @relation("RefundUpdatedBy", fields: [updatedBy], references: [id])
+
+  @@index([securityDepositId], map: "idx_refunds_deposit")
+  @@map("refunds")
+}
+
+model ChargeMaster {
+  id           String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code         String     @unique(map: "uq_charge_master_code")
+  name         String
+  chargeType   ChargeType @map("charge_type")
+  isPercentage Boolean    @default(false) @map("is_percentage")
+  defaultValue Decimal    @default(0) @map("default_value") @db.Decimal(12, 4)
+  isActive     Boolean    @default(true) @map("is_active")
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  createdBy    String?    @map("created_by") @db.Uuid
+  updatedBy    String?    @map("updated_by") @db.Uuid
+
+  // Relations
+  createdUser  User?         @relation("ChargeMasterCreatedBy", fields: [createdBy], references: [id])
+  updatedUser  User?         @relation("ChargeMasterUpdatedBy", fields: [updatedBy], references: [id])
+  orderCharges OrderCharge[]
+
+  @@map("charge_master")
+}
+
+model OrderCharge {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  rentalOrderId  String   @map("rental_order_id") @db.Uuid
+  chargeMasterId String   @map("charge_master_id") @db.Uuid
+  amount         Decimal  @db.Decimal(12, 2)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  // Relations
+  rentalOrder  RentalOrder  @relation(fields: [rentalOrderId], references: [id], onDelete: Cascade)
+  chargeMaster ChargeMaster @relation(fields: [chargeMasterId], references: [id], onDelete: Restrict)
+
+  @@index([rentalOrderId], map: "idx_order_charges_order")
+  @@map("order_charges")
+}
+
+model LateFeeRule {
+  id                String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  categoryId        String?         @map("category_id") @db.Uuid
+  gracePeriodHours  Int             @default(0) @map("grace_period_hours")
+  rateType          LateFeeRateType @map("rate_type")
+  rateValue         Decimal         @map("rate_value") @db.Decimal(12, 4)
+  isActive          Boolean         @default(true) @map("is_active")
+  createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  createdBy         String?         @map("created_by") @db.Uuid
+  updatedBy         String?         @map("updated_by") @db.Uuid
+
+  // Relations
+  category    Category? @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  createdUser User?     @relation("LateFeeRuleCreatedBy", fields: [createdBy], references: [id])
+  updatedUser User?     @relation("LateFeeRuleUpdatedBy", fields: [updatedBy], references: [id])
+
+  @@map("late_fee_rules")
+}
+
+model Penalty {
+  id                String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  rentalOrderId     String        @map("rental_order_id") @db.Uuid
+  rentalOrderItemId String?       @map("rental_order_item_id") @db.Uuid
+  penaltyType       PenaltyType   @map("penalty_type")
+  amount            Decimal       @db.Decimal(12, 2)
+  reason            String?
+  status            PenaltyStatus @default(PENDING)
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  createdBy         String?       @map("created_by") @db.Uuid
+  updatedBy         String?       @map("updated_by") @db.Uuid
+
+  // Relations
+  rentalOrder     RentalOrder      @relation(fields: [rentalOrderId], references: [id], onDelete: Cascade)
+  rentalOrderItem RentalOrderItem? @relation(fields: [rentalOrderItemId], references: [id], onDelete: SetNull)
+  createdUser     User?            @relation("PenaltyCreatedBy", fields: [createdBy], references: [id])
+  updatedUser     User?            @relation("PenaltyUpdatedBy", fields: [updatedBy], references: [id])
+
+  @@index([rentalOrderId], map: "idx_penalties_order")
+  @@index([status], map: "idx_penalties_status")
+  @@map("penalties")
+}
+
+model PickupTask {
+  id                 String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  rentalOrderId      String     @map("rental_order_id") @db.Uuid
+  assignedEmployeeId String?    @map("assigned_employee_id") @db.Uuid
+  scheduledAt        DateTime   @map("scheduled_at") @db.Timestamptz
+  status             TaskStatus @default(SCHEDULED)
+  completedAt        DateTime?  @map("completed_at") @db.Timestamptz
+  notes              String?
+  createdAt          DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  createdBy          String?    @map("created_by") @db.Uuid
+  updatedBy          String?    @map("updated_by") @db.Uuid
+
+  // Relations
+  rentalOrder      RentalOrder @relation(fields: [rentalOrderId], references: [id], onDelete: Cascade)
+  assignedEmployee User?       @relation("PickupAssignedEmployee", fields: [assignedEmployeeId], references: [id], onDelete: SetNull)
+  createdUser      User?       @relation("PickupCreatedBy", fields: [createdBy], references: [id])
+  updatedUser      User?       @relation("PickupUpdatedBy", fields: [updatedBy], references: [id])
+
+  @@index([assignedEmployeeId, scheduledAt], map: "idx_pickup_tasks_employee_schedule")
+  @@index([rentalOrderId], map: "idx_pickup_tasks_order")
+  @@map("pickup_tasks")
+}
+
+model ReturnTask {
+  id                 String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  rentalOrderId      String     @map("rental_order_id") @db.Uuid
+  assignedEmployeeId String?    @map("assigned_employee_id") @db.Uuid
+  scheduledAt        DateTime   @map("scheduled_at") @db.Timestamptz
+  status             TaskStatus @default(SCHEDULED)
+  completedAt        DateTime?  @map("completed_at") @db.Timestamptz
+  notes              String?
+  createdAt          DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  createdBy          String?    @map("created_by") @db.Uuid
+  updatedBy          String?    @map("updated_by") @db.Uuid
+
+  // Relations
+  rentalOrder      RentalOrder @relation(fields: [rentalOrderId], references: [id], onDelete: Cascade)
+  assignedEmployee User?       @relation("ReturnAssignedEmployee", fields: [assignedEmployeeId], references: [id], onDelete: SetNull)
+  createdUser      User?       @relation("ReturnCreatedBy", fields: [createdBy], references: [id])
+  updatedUser      User?       @relation("ReturnUpdatedBy", fields: [updatedBy], references: [id])
+
+  @@index([assignedEmployeeId, scheduledAt], map: "idx_return_tasks_employee_schedule")
+  @@index([rentalOrderId], map: "idx_return_tasks_order")
+  @@map("return_tasks")
+}
+
+model DamageReport {
+  id                String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  rentalOrderItemId String         @map("rental_order_item_id") @db.Uuid
+  inventoryItemId   String         @map("inventory_item_id") @db.Uuid
+  reportedBy        String         @map("reported_by") @db.Uuid
+  severity          DamageSeverity
+  description       String
+  status            DamageStatus   @default(REPORTED)
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  createdBy         String?        @map("created_by") @db.Uuid
+  updatedBy         String?        @map("updated_by") @db.Uuid
+
+  // Relations
+  rentalOrderItem RentalOrderItem @relation(fields: [rentalOrderItemId], references: [id], onDelete: Cascade)
+  inventoryItem   InventoryItem   @relation(fields: [inventoryItemId], references: [id], onDelete: Restrict)
+  reporterUser    User            @relation("DamageReportedBy", fields: [reportedBy], references: [id], onDelete: Restrict)
+  createdUser     User?           @relation("DamageCreatedBy", fields: [createdBy], references: [id])
+  updatedUser     User?           @relation("DamageUpdatedBy", fields: [updatedBy], references: [id])
+  repairOrders    RepairOrder[]
+
+  @@index([inventoryItemId], map: "idx_damage_reports_inventory")
+  @@index([status], map: "idx_damage_reports_status")
+  @@map("damage_reports")
+}
+
+model RepairOrder {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  damageReportId String       @map("damage_report_id") @db.Uuid
+  inventoryItemId String       @map("inventory_item_id") @db.Uuid
+  cost           Decimal?     @db.Decimal(12, 2)
+  status         RepairStatus @default(PENDING)
+  startedAt      DateTime?    @map("started_at") @db.Timestamptz
+  completedAt    DateTime?    @map("completed_at") @db.Timestamptz
+  notes          String?
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  createdBy      String?      @map("created_by") @db.Uuid
+  updatedBy      String?      @map("updated_by") @db.Uuid
+
+  // Relations
+  damageReport  DamageReport  @relation(fields: [damageReportId], references: [id], onDelete: Cascade)
+  inventoryItem InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: Restrict)
+  createdUser   User?         @relation("RepairCreatedBy", fields: [createdBy], references: [id])
+  updatedUser   User?         @relation("RepairUpdatedBy", fields: [updatedBy], references: [id])
+
+  @@index([damageReportId], map: "idx_repair_orders_damage_report")
+  @@map("repair_orders")
+}
+
+model Setting {
+  id          String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  key         String          @unique(map: "uq_settings_key")
+  value       String?
+  module      String
+  description String?
+  datatype    SettingDatatype @default(STRING)
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  createdBy   String?         @map("created_by") @db.Uuid
+  updatedBy   String?         @map("updated_by") @db.Uuid
+
+  // Relations
+  createdUser User? @relation("SettingCreatedBy", fields: [createdBy], references: [id])
+  updatedUser User? @relation("SettingUpdatedBy", fields: [updatedBy], references: [id])
+
+  @@index([module], map: "idx_settings_module")
+  @@map("settings")
+}
+
+model Notification {
+  id               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId           String           @map("user_id") @db.Uuid
+  notificationType NotificationType @default(GENERAL) @map("notification_type")
+  title            String
+  message          String
+  isRead           Boolean          @default(false) @map("is_read")
+  readAt           DateTime?        @map("read_at") @db.Timestamptz
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  // Relations
+  user User @relation("UserNotifications", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead], map: "idx_notifications_user_unread")
+  @@map("notifications")
+}
+
+model ActivityLog {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String?  @map("user_id") @db.Uuid
+  action      String
+  entityType  String   @map("entity_type")
+  entityId    String?  @map("entity_id") @db.Uuid
+  description String?
+  metadata    Json?    @db.JsonB
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  // Relations
+  user User? @relation("UserActivityLogs", fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId], map: "idx_activity_logs_entity")
+  @@index([userId], map: "idx_activity_logs_user")
+  @@index([createdAt], map: "idx_activity_logs_created_at")
+  @@map("activity_logs")
+}
+
+model AuditLog {
+  id        String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tableName String      @map("table_name")
+  recordId  String?     @map("record_id") @db.Uuid
+  action    AuditAction
+  oldData   Json?       @map("old_data") @db.JsonB
+  newData   Json?       @map("new_data") @db.JsonB
+  changedBy String?     @map("changed_by") @db.Uuid
+  changedAt DateTime    @default(now()) @map("changed_at") @db.Timestamptz
+
+  // Relations
+  user User? @relation("UserAuditLogs", fields: [changedBy], references: [id], onDelete: SetNull)
+
+  @@index([tableName, recordId], map: "idx_audit_logs_table_record")
+  @@index([changedAt], map: "idx_audit_logs_changed_at")
+  @@map("audit_logs")
+}

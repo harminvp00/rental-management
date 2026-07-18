@@ -1,0 +1,1 @@
+// pickups validation module layer

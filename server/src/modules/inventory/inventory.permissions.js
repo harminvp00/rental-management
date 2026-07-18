@@ -1,0 +1,1 @@
+// inventory permissions module layer

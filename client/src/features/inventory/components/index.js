@@ -1,0 +1,1 @@
+// inventory components barrel export

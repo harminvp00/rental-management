@@ -1,0 +1,1 @@
+// inventory pages barrel export

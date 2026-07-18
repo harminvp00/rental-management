@@ -1,0 +1,1 @@
+// warehouses store barrel export

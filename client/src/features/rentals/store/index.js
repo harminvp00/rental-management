@@ -1,0 +1,1 @@
+// rentals store barrel export

@@ -1,0 +1,1 @@
+// productVariants permissions module layer

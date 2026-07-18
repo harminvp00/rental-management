@@ -1,0 +1,1 @@
+// inventory types barrel export

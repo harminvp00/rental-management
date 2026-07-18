@@ -1,0 +1,1 @@
+// rentals schemas barrel export
