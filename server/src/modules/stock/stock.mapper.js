@@ -1,1 +1,0 @@
-// stock mapper module layer
