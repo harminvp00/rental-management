@@ -1,1 +1,0 @@
-// stock validation module layer

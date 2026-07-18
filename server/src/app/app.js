@@ -9,9 +9,18 @@ import logger from '../common/logger/logger.js';
 import { errorHandler } from '../common/middleware/errorHandler.js';
 import { NotFoundError } from '../common/errors/AppError.js';
 
+import path from 'path';
+import { fileURLToPath } from 'url';
+
 import authRoutes from '../modules/auth/auth.routes.js';
 import usersRoutes from '../modules/users/users.routes.js';
 import addressesRoutes from '../modules/addresses/addresses.routes.js';
+import categoriesRoutes from '../modules/categories/categories.routes.js';
+import productsRoutes from '../modules/products/products.routes.js';
+import productVariantsRoutes from '../modules/productVariants/productVariants.routes.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 
@@ -42,10 +51,17 @@ app.use(pinoHttp({
   }
 }));
 
+// Static uploads serving
+app.use('/uploads', express.static(path.resolve(__dirname, '../modules/uploads')));
+
 // API Routes Mounting (Business-oriented REST, no /api/v1 prefix per requirement)
 app.use('/auth', authRoutes);
 app.use('/users', usersRoutes);
 app.use('/addresses', addressesRoutes);
+app.use('/categories', categoriesRoutes);
+app.use('/products', productsRoutes);
+app.use('/products/:productId/variants', productVariantsRoutes);
+app.use('/variants', productVariantsRoutes);
 
 // Health Check Endpoint
 app.get('/health', (req, res) => {
@@ -61,3 +77,4 @@ app.use('*', (req, res, next) => {
 app.use(errorHandler);
 
 export default app;
+
