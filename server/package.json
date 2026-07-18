@@ -9,7 +9,8 @@
     "start": "node src/index.js",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
-    "prisma:seed": "node src/database/seed/index.js"
+    "prisma:seed": "node src/database/seed/index.js",
+    "test": "node src/modules/products/products.test.js && node src/modules/priceLists/pricing.test.js && node src/modules/inventory/inventory.test.js"
   },
   "dependencies": {
     "@prisma/client": "^5.20.0",
