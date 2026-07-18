@@ -18,6 +18,9 @@ import addressesRoutes from '../modules/addresses/addresses.routes.js';
 import categoriesRoutes from '../modules/categories/categories.routes.js';
 import productsRoutes from '../modules/products/products.routes.js';
 import productVariantsRoutes from '../modules/productVariants/productVariants.routes.js';
+import rentalPeriodsRoutes from '../modules/rentalPeriods/rentalPeriods.routes.js';
+import priceListsRoutes from '../modules/priceLists/priceLists.routes.js';
+import inventoryRoutes from '../modules/inventory/inventory.routes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -62,6 +65,9 @@ app.use('/categories', categoriesRoutes);
 app.use('/products', productsRoutes);
 app.use('/products/:productId/variants', productVariantsRoutes);
 app.use('/variants', productVariantsRoutes);
+app.use('/rental-periods', rentalPeriodsRoutes);
+app.use('/price-lists', priceListsRoutes);
+app.use('/inventory', inventoryRoutes);
 
 // Health Check Endpoint
 app.get('/health', (req, res) => {
