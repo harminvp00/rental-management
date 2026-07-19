@@ -1,3 +1,4 @@
+
 import { config } from './environment.js';
 
 export const jwtConfig = {

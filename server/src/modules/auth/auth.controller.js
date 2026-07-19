@@ -1,7 +1,10 @@
+
+
 import * as authService from './auth.service.js';
 import { sendSuccess } from '../../common/utils/response.js';
 import { jwtConfig } from '../../config/jwt.js';
 import { AUTH_MESSAGES } from './auth.constants.js';
+
 
 export const register = async (req, res, next) => {
   try {

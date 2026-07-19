@@ -1,3 +1,5 @@
+
+
 import * as rentalPeriodsService from './rentalPeriods.service.js';
 import { sendSuccess } from '../../common/utils/response.js';
 

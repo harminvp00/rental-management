@@ -249,20 +249,30 @@ export function CartPage() {
           </div>
         )}
 
-        {/* Cart Layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          
-          {/* Cart List */}
-          <div className="lg:col-span-8 space-y-4">
-            {cartItemsList.length === 0 ? (
-              <div className="card p-12 text-center border-neutral-200 bg-white space-y-3">
-                <ShoppingBag size={36} className="mx-auto text-neutral-400" />
-                <p className="text-sm font-bold text-neutral-900">Your Cart is Empty</p>
-                <p className="text-xs text-neutral-500">Add products to your catalog to reserve physical checkout holds.</p>
-                <Button variant="primary" size="sm" onClick={() => navigate('/products')}>Browse Products</Button>
+        {cartItemsList.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-16 px-4">
+            <div className="card max-w-md w-full p-8 text-center border-neutral-200 bg-white space-y-4 shadow-sm rounded-2xl">
+              <div className="w-16 h-16 bg-neutral-100 rounded-full flex items-center justify-center mx-auto text-neutral-400">
+                <ShoppingBag size={28} />
               </div>
-            ) : (
-              cartItemsList.map((item) => {
+              <div className="space-y-1">
+                <h2 className="text-base font-bold text-neutral-900">Your Cart is Empty</h2>
+                <p className="text-xs text-neutral-500 leading-relaxed">
+                  Add products to your catalog to reserve physical checkout holds.
+                </p>
+              </div>
+              <Button variant="primary" size="md" className="w-full justify-center" onClick={() => navigate('/products')}>
+                Browse Products
+              </Button>
+            </div>
+          </div>
+        ) : (
+          /* Cart Layout */
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            {/* Cart List */}
+            <div className="lg:col-span-8 space-y-4">
+              {cartItemsList.map((item) => {
                 const calc = calculateItemPrice(item);
                 
                 // Format datetime strings to input compatible values
@@ -320,12 +330,10 @@ export function CartPage() {
                     </div>
                   </div>
                 );
-              })
-            )}
-          </div>
+              })}
+            </div>
 
-          {/* Summary Panel */}
-          {cartItemsList.length > 0 && (
+            {/* Summary Panel */}
             <div className="lg:col-span-4 space-y-4">
               <div className="card p-5 border-neutral-200 bg-white space-y-4 shadow-xs">
                 <h2 className="text-sm font-bold text-neutral-900 border-b border-neutral-200 pb-2">Order Summary</h2>
@@ -355,9 +363,9 @@ export function CartPage() {
                 </Button>
               </div>
             </div>
-          )}
 
-        </div>
+          </div>
+        )}
 
       </main>
     </div>

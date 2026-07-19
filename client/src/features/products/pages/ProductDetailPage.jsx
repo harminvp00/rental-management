@@ -32,9 +32,14 @@ export function ProductDetailPage() {
   const [product, setProduct] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   
+  const getLocalISOString = (date) => {
+    const tzOffset = date.getTimezoneOffset() * 60000;
+    return new Date(date.getTime() - tzOffset).toISOString().slice(0, 16);
+  };
+
   // Date and Time selection (default: starting now, ending in 24 hours)
-  const nowStr = new Date().toISOString().slice(0, 16);
-  const tomorrowStr = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 16);
+  const nowStr = getLocalISOString(new Date());
+  const tomorrowStr = getLocalISOString(new Date(Date.now() + 24 * 60 * 60 * 1000));
 
   const [startDate, setStartDate] = useState(nowStr);
   const [endDate, setEndDate] = useState(tomorrowStr);
@@ -111,16 +116,35 @@ export function ProductDetailPage() {
     }
   }, [id, navigate]);
 
+  // Validation error selector
+  const dateError = useMemo(() => {
+    if (!startDate || !endDate) {
+      return 'Please select both start and end dates.';
+    }
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+      return 'Invalid date format.';
+    }
+    if (end <= start) {
+      return 'End Date & Time must be strictly after Start Date & Time.';
+    }
+    return '';
+  }, [startDate, endDate]);
+
   // Automated Smart Tiered Pricing Calculation Engine
   const pricingCalculation = useMemo(() => {
+    if (dateError) {
+      return {
+        totalHours: 0,
+        totalPrice: 0,
+        breakdownText: 'N/A'
+      };
+    }
     const start = new Date(startDate);
     const end = new Date(endDate);
     
-    let diffMs = end.getTime() - start.getTime();
-    if (isNaN(diffMs) || diffMs <= 0) {
-      diffMs = 60 * 60 * 1000; // minimum 1 hour fallback
-    }
-
+    const diffMs = end.getTime() - start.getTime();
     const totalHours = Math.max(1, Math.ceil(diffMs / (1000 * 60 * 60)));
 
     let totalPrice = 0;
@@ -170,10 +194,14 @@ export function ProductDetailPage() {
       totalPrice,
       breakdownText: parts.join(' + ')
     };
-  }, [startDate, endDate, resolvedRates]);
+  }, [startDate, endDate, resolvedRates, dateError]);
 
   const handleAddToCart = async () => {
     if (!product) return;
+    if (dateError) {
+      toast.error(dateError);
+      return;
+    }
     if (!user) {
       toast.error('Please log in or register to add equipment to your cart.');
       navigate('/login');
@@ -215,6 +243,10 @@ export function ProductDetailPage() {
 
   const handleRentNow = async () => {
     if (!product) return;
+    if (dateError) {
+      toast.error(dateError);
+      return;
+    }
     if (!user) {
       toast.error('Please log in or register to rent this equipment.');
       navigate('/login');
@@ -409,6 +441,13 @@ export function ProductDetailPage() {
                 </div>
               </div>
 
+              {dateError && (
+                <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-center gap-2 text-red-700 text-xs font-bold transition-all">
+                  <AlertTriangle size={14} className="flex-shrink-0" />
+                  <span>{dateError}</span>
+                </div>
+              )}
+
               {/* Dynamic Optimized Price Summary Card */}
               <div className="p-4 rounded-xl bg-neutral-900 text-white space-y-2">
                 <div className="flex items-center justify-between">
@@ -462,7 +501,7 @@ export function ProductDetailPage() {
                 className="flex-1"
                 icon={Zap}
                 onClick={handleRentNow}
-                disabled={availableQty === 0}
+                disabled={availableQty === 0 || !!dateError}
               >
                 {availableQty === 0 ? 'Out of Stock' : `Rent Now (₹${pricingCalculation.totalPrice})`}
               </Button>
@@ -472,7 +511,7 @@ export function ProductDetailPage() {
                 className="flex-1"
                 icon={ShoppingCart}
                 onClick={handleAddToCart}
-                disabled={availableQty === 0}
+                disabled={availableQty === 0 || !!dateError}
               >
                 Add to Cart
               </Button>

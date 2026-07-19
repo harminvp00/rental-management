@@ -239,7 +239,10 @@ async function runTests() {
     });
     await prisma.reservation.update({
       where: { id: activeRes.id },
-      data: { expiresAt: new Date(Date.now() - 5000) } // 5 seconds in the past
+      data: {
+        createdAt: new Date(Date.now() - 10000),
+        expiresAt: new Date(Date.now() - 5000)
+      }
     });
 
     const sweepRes = await fetch(`${baseUrl}/cart/sweep`, {

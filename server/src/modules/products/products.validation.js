@@ -40,3 +40,4 @@ export default {
   updateProductSchema,
   listProductsQuerySchema
 };
+
