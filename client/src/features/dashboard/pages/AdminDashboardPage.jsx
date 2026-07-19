@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { Badge } from '../../../components/ui/Badge';
 import {
@@ -8,30 +8,55 @@ import {
   DollarSign,
   ShieldCheck,
   RotateCcw,
-  Search,
-  Plus,
-  Filter,
-  TrendingUp
+  RefreshCw
 } from 'lucide-react';
+import { axiosClient } from '../../../services/api/axiosClient';
+import toast from 'react-hot-toast';
 
 export function AdminDashboardPage() {
-  const [activeTab, setActiveTab] = useState('TODAY');
+  const [metrics, setMetrics] = useState({
+    activeRentals: 0,
+    rentalsDueToday: 0,
+    overdueRentals: 0,
+    rentalRevenue: 0,
+    depositsHeld: 0,
+    lateFeesCollected: 0
+  });
+
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchDashboardData = async () => {
+    try {
+      setLoading(true);
+      const metricsResponse = await axiosClient.get('/dashboard');
+      const ordersResponse = await axiosClient.get('/rentals');
+
+      if (metricsResponse.success) {
+        setMetrics(metricsResponse.data);
+      }
+      if (ordersResponse.success) {
+        setOrders(ordersResponse.data.slice(0, 10)); // Top 10 recent orders
+      }
+    } catch (error) {
+      console.error(error);
+      toast.error('Failed to load dashboard metrics');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchDashboardData();
+  }, []);
 
   const stats = [
-    { label: 'Active Rentals', value: '42', change: '+12%', icon: ShoppingBag, color: 'text-neutral-900' },
-    { label: 'Rentals Due Today', value: '8', change: 'Require Return', icon: Clock, color: 'text-amber-600' },
-    { label: 'Overdue Rentals', value: '3', change: 'Action Needed', icon: AlertTriangle, color: 'text-red-600' },
-    { label: 'Rental Revenue', value: '₹1,945', change: '+8.4%', icon: DollarSign, color: 'text-emerald-600' },
-    { label: 'Deposits Held', value: '₹710', change: 'Locked', icon: ShieldCheck, color: 'text-blue-600' },
-    { label: 'Late Fees Collected', value: '₹235', change: 'This Week', icon: RotateCcw, color: 'text-purple-600' }
-  ];
-
-  const orders = [
-    { ref: 'SO0001', customer: 'Wood Corner', status: 'Reserved', pickup: 'Jul 6, 6:30pm', returnDate: 'Jul 10, 6:30pm', total: '₹1,520', invoiceStatus: 'Invoiced', badge: 'info' },
-    { ref: 'SO0005', customer: 'Smith Enterprise', status: 'Picked Up', pickup: 'Jul 10, 6:30pm', returnDate: 'Jul 10, 8:30pm', total: '₹1,520', invoiceStatus: 'Confirmed', badge: 'success' },
-    { ref: 'SO0010', customer: 'John Miller', status: 'Late Pickup', pickup: 'Jul 6, 6:30pm', returnDate: 'Jul 10, 6:30pm', total: '₹1,520', invoiceStatus: 'Invoiced', badge: 'danger' },
-    { ref: 'SO0012', customer: 'Alex Rivera', status: 'Quotation', pickup: 'Jul 3, 9:00pm', returnDate: 'Jul 11, 9:00am', total: '₹1,520', invoiceStatus: 'Quotation Sent', badge: 'warning' },
-    { ref: 'SO0020', customer: 'Sam Wilson', status: 'Cancelled', pickup: 'Jul 3, 9:00pm', returnDate: 'Jul 11, 9:00am', total: '₹1,520', invoiceStatus: 'Nothing to Invoice', badge: 'neutral' }
+    { label: 'Active Rentals', value: metrics.activeRentals, icon: ShoppingBag, color: 'text-neutral-900' },
+    { label: 'Due Today', value: metrics.rentalsDueToday, icon: Clock, color: 'text-amber-600' },
+    { label: 'Overdue Rentals', value: metrics.overdueRentals, icon: AlertTriangle, color: 'text-red-600' },
+    { label: 'Rental Revenue', value: `₹${metrics.rentalRevenue.toLocaleString('en-IN')}`, icon: DollarSign, color: 'text-emerald-600' },
+    { label: 'Deposits Held', value: `₹${metrics.depositsHeld.toLocaleString('en-IN')}`, icon: ShieldCheck, color: 'text-blue-600' },
+    { label: 'Late Fees', value: `₹${metrics.lateFeesCollected.toLocaleString('en-IN')}`, icon: RotateCcw, color: 'text-purple-600' }
   ];
 
   return (
@@ -43,10 +68,9 @@ export function AdminDashboardPage() {
           <h1 className="text-xl font-bold text-neutral-900 tracking-tight">Rental Operations Dashboard</h1>
           <p className="text-xs text-neutral-500">Real-time oversight of active rentals, returns, and deposit held status</p>
         </div>
-        <div className="flex items-center gap-2">
-          <Button variant="secondary" size="sm" icon={Filter}>Filter</Button>
-          <Button variant="primary" size="sm" icon={Plus}>New Order</Button>
-        </div>
+        <Button variant="secondary" size="sm" icon={RefreshCw} onClick={fetchDashboardData} disabled={loading}>
+          {loading ? 'Refreshing...' : 'Refresh Stats'}
+        </Button>
       </div>
 
       {/* 1. KPI Metric Cards */}
@@ -61,9 +85,6 @@ export function AdminDashboardPage() {
               </div>
               <div className="flex items-baseline justify-between pt-1">
                 <span className="text-xl font-extrabold text-neutral-900">{stat.value}</span>
-                <span className="text-[10px] font-semibold text-neutral-500 flex items-center gap-0.5">
-                  <TrendingUp size={10} className="text-emerald-600" /> {stat.change}
-                </span>
               </div>
             </div>
           );
@@ -72,79 +93,46 @@ export function AdminDashboardPage() {
 
       {/* 2. Operational Orders Table */}
       <div className="bg-white border border-neutral-200 rounded-xl p-5 space-y-4 shadow-xs">
-        
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-neutral-200">
-          <div className="flex items-center gap-2">
-            {[
-              { id: 'TODAY', label: '2 Today' },
-              { id: 'PICKUP', label: '3 Pickup' },
-              { id: 'RETURN', label: '3 Return' },
-              { id: 'LATE', label: '1 Late Overdue' }
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                  activeTab === tab.id
-                    ? 'bg-neutral-900 text-white shadow-xs'
-                    : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-2">
-            <div className="relative">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-neutral-400" />
-              <input
-                type="text"
-                placeholder="Search order ref, customer..."
-                className="w-48 pl-8 py-1.5 text-xs bg-neutral-50 border border-neutral-200 rounded-lg text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-neutral-900"
-              />
-            </div>
-          </div>
-        </div>
+        <h3 className="text-xs font-bold text-neutral-500 uppercase tracking-wider">Recent Orders Activity</h3>
 
         {/* Data Table */}
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr className="border-b border-neutral-200 text-neutral-500 uppercase tracking-wider font-bold bg-neutral-50/50">
-                <th className="py-3 px-3">Order Ref</th>
-                <th className="py-3 px-3">Customer</th>
-                <th className="py-3 px-3">Status</th>
-                <th className="py-3 px-3">Pickup Date</th>
-                <th className="py-3 px-3">Return Date</th>
-                <th className="py-3 px-3">Total</th>
-                <th className="py-3 px-3">Invoice Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-neutral-100 font-medium text-neutral-800">
-              {orders.map((row, idx) => (
-                <tr key={idx} className="hover:bg-neutral-50 transition-colors">
-                  <td className="py-3.5 px-3 font-bold text-neutral-900">{row.ref}</td>
-                  <td className="py-3.5 px-3 font-semibold text-neutral-800">{row.customer}</td>
-                  <td className="py-3.5 px-3">
-                    <Badge variant={row.badge}>{row.status}</Badge>
-                  </td>
-                  <td className="py-3.5 px-3 text-neutral-600">{row.pickup}</td>
-                  <td className="py-3.5 px-3 text-neutral-600">{row.returnDate}</td>
-                  <td className="py-3.5 px-3 font-extrabold text-neutral-900">{row.total}</td>
-                  <td className="py-3.5 px-3">
-                    <span className="text-[11px] font-semibold px-2.5 py-1 rounded bg-neutral-100 text-neutral-700 border border-neutral-200">
-                      {row.invoiceStatus}
-                    </span>
-                  </td>
+          {loading ? (
+            <div className="text-center py-6 text-neutral-500 text-xs">Loading orders...</div>
+          ) : orders.length === 0 ? (
+            <div className="text-center py-6 text-neutral-500 text-xs">No recent orders.</div>
+          ) : (
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="border-b border-neutral-200 text-neutral-500 uppercase tracking-wider font-bold bg-neutral-50/50">
+                  <th className="py-3 px-3">Order Ref</th>
+                  <th className="py-3 px-3">Customer</th>
+                  <th className="py-3 px-3">Status</th>
+                  <th className="py-3 px-3">Start Date</th>
+                  <th className="py-3 px-3">End Date</th>
+                  <th className="py-3 px-3">Total Amount</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-neutral-100 font-medium text-neutral-800">
+                {orders.map((row) => (
+                  <tr key={row.id} className="hover:bg-neutral-50 transition-colors">
+                    <td className="py-3.5 px-3 font-bold text-neutral-900">{row.orderNumber}</td>
+                    <td className="py-3.5 px-3 font-semibold text-neutral-800">{row.customer?.fullName || 'Walk-in'}</td>
+                    <td className="py-3.5 px-3">
+                      <Badge variant={row.status === 'COMPLETED' ? 'success' : row.status === 'ACTIVE' ? 'info' : row.status === 'CANCELLED' ? 'danger' : 'warning'}>
+                        {row.status}
+                      </Badge>
+                    </td>
+                    <td className="py-3.5 px-3 text-neutral-600">{new Date(row.startDate).toLocaleDateString()}</td>
+                    <td className="py-3.5 px-3 text-neutral-600">{new Date(row.endDate).toLocaleDateString()}</td>
+                    <td className="py-3.5 px-3 font-extrabold text-neutral-900">₹{Number(row.totalAmount).toLocaleString('en-IN')}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
-
       </div>
-
     </div>
   );
 }

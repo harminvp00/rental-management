@@ -34,24 +34,11 @@ export function CartPage() {
       const cartData = res.data || res;
       setCart(cartData);
 
-      // Determine hold reservations minimum remaining time
-      if (cartData.items && cartData.items.length > 0) {
-        const reservations = cartData.items.flatMap(item => item.reservations || []);
-        if (reservations.length > 0) {
-          const expTimes = reservations
-            .filter(r => r.status === 'PENDING')
-            .map(r => new Date(r.expiresAt).getTime());
-          
-          if (expTimes.length > 0) {
-            const minExp = Math.min(...expTimes);
-            const diffSec = Math.max(0, Math.ceil((minExp - Date.now()) / 1000));
-            setTimeLeft(diffSec);
-          } else {
-            setTimeLeft(0);
-          }
-        } else {
-          setTimeLeft(0);
-        }
+      // Determine session cart hold duration remaining time
+      if (cartData.expiresAt) {
+        const expTime = new Date(cartData.expiresAt).getTime();
+        const diffSec = Math.max(0, Math.ceil((expTime - Date.now()) / 1000));
+        setTimeLeft(diffSec);
       } else {
         setTimeLeft(0);
       }
@@ -230,7 +217,7 @@ export function CartPage() {
               <div>
                 <p className="text-xs font-bold">
                   {timeLeft > 0 
-                    ? '15-Minute Temporary Hold Reservation Active' 
+                    ? `${cart?.holdDurationMinutes || 15}-Minute Temporary Hold Reservation Active` 
                     : 'Hold Expiry Limit Reached'}
                 </p>
                 <p className="text-[11px] opacity-80">

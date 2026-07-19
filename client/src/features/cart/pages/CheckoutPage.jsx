@@ -96,21 +96,13 @@ export function CheckoutPage() {
     fetchData();
   }, []);
 
-  // Cart Expiry calculations
-  const calculateTimeLeft = (cartItems) => {
-    if (!cartItems || cartItems.length === 0) return 0;
-    const oldestRes = cartItems.flatMap(i => i.reservations || []).map(r => new Date(r.expiresAt).getTime());
-    if (oldestRes.length === 0) return 0;
-    const minExpires = Math.min(...oldestRes);
-    return Math.max(0, Math.floor((minExpires - Date.now()) / 1000));
-  };
-
   const [timeLeft, setTimeLeft] = useState(0);
 
   useEffect(() => {
-    if (!cart?.items) return;
-    const initialTime = calculateTimeLeft(cart.items);
-    setTimeLeft(initialTime);
+    if (!cart || !cart.expiresAt) return;
+    const expTime = new Date(cart.expiresAt).getTime();
+    const diffSec = Math.max(0, Math.ceil((expTime - Date.now()) / 1000));
+    setTimeLeft(diffSec);
 
     const timer = setInterval(() => {
       setTimeLeft(prev => {
@@ -237,13 +229,13 @@ export function CheckoutPage() {
       setIsSubmitting(true);
       const payload = {
         deliveryMethod,
-        shippingAddressId: deliveryMethod === 'STANDARD' ? selectedAddressId : undefined,
-        billingAddressId: isBillingSame ? selectedAddressId : billingAddressId,
+        shippingAddressId: (deliveryMethod === 'STANDARD' && selectedAddressId) ? selectedAddressId : undefined,
+        billingAddressId: (isBillingSame ? selectedAddressId : billingAddressId) || undefined,
         paymentMethod,
-        cardNumber: paymentForm.cardNumber,
-        cardName: paymentForm.cardName,
-        cardExpiry: paymentForm.cardExpiry,
-        cardCvc: paymentForm.cardCvc
+        cardNumber: paymentForm.cardNumber || undefined,
+        cardName: paymentForm.cardName || undefined,
+        cardExpiry: paymentForm.cardExpiry || undefined,
+        cardCvc: paymentForm.cardCvc || undefined
       };
 
       const res = await axiosClient.post('/cart/checkout', payload);
@@ -324,8 +316,8 @@ export function CheckoutPage() {
             <div className="flex items-center gap-3">
               <Clock className="w-5 h-5 text-amber-600 animate-pulse" />
               <div>
-                <p className="text-sm font-bold">15-Minute Temporary Hold Active</p>
-                <p className="text-xs text-amber-700">Your selected physical inventory items are reserved while you check out.</p>
+                <p className="text-sm font-bold">{cart?.holdDurationMinutes || 15}-Minute Temporary Hold Active</p>
+                <p className="text-xs text-amber-700">Your shopping cart items are held for you while you check out.</p>
               </div>
             </div>
             <div className="text-right">

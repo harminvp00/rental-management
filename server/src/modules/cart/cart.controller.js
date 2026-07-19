@@ -1,5 +1,6 @@
 import * as cartService from './cart.service.js';
 import { sendSuccess } from '../../common/utils/response.js';
+import { prisma } from '../../config/database.js';
 
 export const toCartItemDTO = (item) => {
   const variant = item.productVariant;
@@ -17,6 +18,8 @@ export const toCartItemDTO = (item) => {
     variantBrand: variant.brand,
     productName: variant.product.name,
     imageUrl: primaryImg ? primaryImg.imageUrl : null,
+    createdAt: item.createdAt,
+    updatedAt: item.updatedAt,
     reservations: item.reservations ? item.reservations.map(r => ({
       id: r.id,
       expiresAt: r.expiresAt,
@@ -39,7 +42,26 @@ export const getCart = async (req, res, next) => {
   try {
     const customerId = req.user.id;
     const cart = await cartService.getOrCreateCart(customerId);
-    return sendSuccess(res, 200, 'Shopping cart retrieved successfully', toCartDTO(cart));
+    
+    // Retrieve minutes value from DB settings table
+    const holdSetting = await prisma.setting.findFirst({
+      where: { key: 'temporary_hold_duration_minutes' }
+    });
+    const holdDurationMinutes = holdSetting ? Number(holdSetting.value) : 15;
+
+    let expiresAt = null;
+    if (cart.items && cart.items.length > 0) {
+      const times = cart.items.map(item => new Date(item.updatedAt || item.createdAt).getTime());
+      const maxTime = Math.max(...times);
+      expiresAt = new Date(maxTime + holdDurationMinutes * 60 * 1000).toISOString();
+    }
+
+    const cartDTO = toCartDTO(cart);
+    return sendSuccess(res, 200, 'Shopping cart retrieved successfully', {
+      ...cartDTO,
+      holdDurationMinutes,
+      expiresAt
+    });
   } catch (error) {
     return next(error);
   }

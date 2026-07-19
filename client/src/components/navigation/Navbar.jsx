@@ -80,18 +80,20 @@ export function Navbar({ onMenuToggle, onSearchChange, searchTerm = '' }) {
         )}
 
         {/* Search Bar */}
-        <div className="hidden sm:flex flex-1 max-w-xs mx-2">
-          <div className="relative w-full">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => onSearchChange && onSearchChange(e.target.value)}
-              placeholder="Search equipment, orders, SKUs..."
-              className="w-full pl-9 pr-3 py-1.5 text-xs bg-neutral-50 border border-neutral-200 rounded-lg text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-neutral-900"
-            />
+        {isCustomerPortal && location.pathname !== '/checkout' && (
+          <div className="hidden sm:flex flex-1 max-w-xs mx-2">
+            <div className="relative w-full">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => onSearchChange && onSearchChange(e.target.value)}
+                placeholder="Search equipment, orders, SKUs..."
+                className="w-full pl-9 pr-3 py-1.5 text-xs bg-neutral-50 border border-neutral-200 rounded-lg text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-neutral-900"
+              />
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Right Controls */}
         <div className="flex items-center gap-3">

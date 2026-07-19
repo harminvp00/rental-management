@@ -23,6 +23,14 @@ import priceListsRoutes from '../modules/priceLists/priceLists.routes.js';
 import inventoryRoutes from '../modules/inventory/inventory.routes.js';
 import cartRoutes from '../modules/cart/cart.routes.js';
 import quotationsRoutes from '../modules/quotations/quotations.routes.js';
+import rentalsRoutes from '../modules/rentals/rentals.routes.js';
+import paymentsRoutes from '../modules/payments/payments.routes.js';
+import pickupsRoutes from '../modules/pickups/pickups.routes.js';
+import returnsRoutes from '../modules/returns/returns.routes.js';
+import damageReportsRoutes from '../modules/damageReports/damageReports.routes.js';
+import repairOrdersRoutes from '../modules/repairOrders/repairOrders.routes.js';
+import dashboardRoutes from '../modules/dashboard/dashboard.routes.js';
+import settingsRoutes from '../modules/settings/settings.routes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -72,6 +80,14 @@ app.use('/price-lists', priceListsRoutes);
 app.use('/inventory', inventoryRoutes);
 app.use('/cart', cartRoutes);
 app.use('/quotations', quotationsRoutes);
+app.use('/rentals', rentalsRoutes);
+app.use('/payments', paymentsRoutes);
+app.use('/pickups', pickupsRoutes);
+app.use('/returns', returnsRoutes);
+app.use('/damage-reports', damageReportsRoutes);
+app.use('/repair-orders', repairOrdersRoutes);
+app.use('/dashboard', dashboardRoutes);
+app.use('/settings', settingsRoutes);
 
 // Health Check Endpoint
 app.get('/health', (req, res) => {

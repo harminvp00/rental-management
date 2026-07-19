@@ -34,6 +34,7 @@ export const toProductDTO = (product) => {
       size: v.size,
       isActive: v.isActive,
       images: v.images || [],
+      inventoryItems: v.inventoryItems || [],
       availableQuantity: v.inventoryItems ? v.inventoryItems.filter(item => item.status === 'AVAILABLE').length : 0
     })) : []
   };

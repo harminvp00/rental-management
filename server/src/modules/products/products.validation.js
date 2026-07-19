@@ -11,7 +11,8 @@ export const createProductSchema = z.object({
       brand: z.string().trim().max(100).nullable().optional(),
       manufacturer: z.string().trim().max(100).nullable().optional(),
       color: z.string().trim().max(50).nullable().optional(),
-      size: z.string().trim().max(50).nullable().optional()
+      size: z.string().trim().max(50).nullable().optional(),
+      quantity: z.number().int().nonnegative().optional()
     })).min(1, 'At least one variant must be provided')
   })
 });
@@ -21,7 +22,16 @@ export const updateProductSchema = z.object({
     categoryId: z.string().uuid('Invalid Category ID').optional(),
     name: z.string().trim().min(1).max(200).optional(),
     description: z.string().trim().max(1000).nullable().optional(),
-    isActive: z.boolean().optional()
+    isActive: z.boolean().optional(),
+    variants: z.array(z.object({
+      id: z.string().uuid('Invalid Variant ID').optional(),
+      sku: z.string().trim().min(3).max(50).optional(),
+      brand: z.string().trim().max(100).nullable().optional(),
+      manufacturer: z.string().trim().max(100).nullable().optional(),
+      color: z.string().trim().max(50).nullable().optional(),
+      size: z.string().trim().max(50).nullable().optional(),
+      quantity: z.number().int().nonnegative().optional()
+    })).optional()
   })
 });
 

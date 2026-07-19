@@ -1,1 +1,79 @@
-// returns repository module layer
+import { prisma } from '../../config/database.js';
+
+export const findMany = async (filters = {}) => {
+  const where = {};
+  if (filters.status) {
+    where.status = filters.status;
+  }
+  if (filters.assignedEmployeeId) {
+    where.assignedEmployeeId = filters.assignedEmployeeId;
+  }
+
+  return await prisma.returnTask.findMany({
+    where,
+    include: {
+      rentalOrder: {
+        include: {
+          customer: {
+            select: { id: true, fullName: true, email: true, phone: true }
+          },
+          items: {
+            include: {
+              productVariant: {
+                include: {
+                  product: true
+                }
+              }
+            }
+          }
+        }
+      },
+      assignedEmployee: {
+        select: { id: true, fullName: true }
+      }
+    },
+    orderBy: {
+      scheduledAt: 'asc'
+    }
+  });
+};
+
+export const findById = async (id) => {
+  return await prisma.returnTask.findUnique({
+    where: { id },
+    include: {
+      rentalOrder: {
+        include: {
+          customer: {
+            select: { id: true, fullName: true, email: true, phone: true }
+          },
+          items: {
+            include: {
+              productVariant: {
+                include: {
+                  product: true
+                }
+              }
+            }
+          }
+        }
+      },
+      assignedEmployee: {
+        select: { id: true, fullName: true }
+      }
+    }
+  });
+};
+
+export const update = async (id, data) => {
+  return await prisma.returnTask.update({
+    where: { id },
+    data
+  });
+};
+
+export const create = async (data) => {
+  return await prisma.returnTask.create({
+    data
+  });
+};

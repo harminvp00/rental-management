@@ -38,8 +38,8 @@ export const updateCartItemSchema = z.object({
 export const checkoutCartSchema = z.object({
   body: z.object({
     deliveryMethod: z.enum(['STANDARD', 'PICKUP'], { required_error: 'Delivery method is required' }),
-    shippingAddressId: z.string().uuid('Invalid shipping address ID').optional(),
-    billingAddressId: z.string().uuid('Invalid billing address ID').optional(),
+    shippingAddressId: z.string().uuid('Invalid shipping address ID').or(z.literal('')).optional().nullable(),
+    billingAddressId: z.string().uuid('Invalid billing address ID').or(z.literal('')).optional().nullable(),
     paymentMethod: z.enum(['CASH', 'CARD', 'UPI', 'BANK_TRANSFER']).default('CARD'),
     cardNumber: z.string().optional(),
     cardName: z.string().optional(),

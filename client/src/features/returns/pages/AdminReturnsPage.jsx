@@ -1,17 +1,53 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { Badge } from '../../../components/ui/Badge';
-import { RotateCcw, AlertTriangle, CheckCircle2, DollarSign } from 'lucide-react';
+import { RotateCcw, CheckCircle2, RefreshCw } from 'lucide-react';
+import { axiosClient } from '../../../services/api/axiosClient';
 import toast from 'react-hot-toast';
 
 export function AdminReturnsPage() {
-  const [returns, setReturns] = useState([
-    { id: 'RET-001', orderRef: 'SO0010', customer: 'John Miller', dueDate: 'Jul 10, 6:30pm', actualDate: 'Jul 18, 5:00pm', overdueHours: 190, penaltyCalculated: '₹450', status: 'OVERDUE_PENALTY_APPLIED' },
-    { id: 'RET-002', orderRef: 'SO0012', customer: 'Alex Rivera', dueDate: 'Jul 11, 9:00am', actualDate: 'Jul 11, 8:45am', overdueHours: 0, penaltyCalculated: '₹0', status: 'ON_TIME_RETURNED' }
-  ]);
+  const [returns, setReturns] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  const processReturnCheckin = (id) => {
-    toast.success(`Asset return check-in verified for ${id}! Deposit updated.`);
+  const fetchReturns = async () => {
+    try {
+      setLoading(true);
+      const response = await axiosClient.get('/returns');
+      if (response.success) {
+        setReturns(response.data);
+      }
+    } catch (error) {
+      console.error(error);
+      toast.error('Failed to load return tasks');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchReturns();
+  }, []);
+
+  const processReturnCheckin = async (id) => {
+    try {
+      const response = await axiosClient.put(`/returns/${id}/complete`, { notes: 'Returned items verified by staff' });
+      if (response.success) {
+        toast.success(`Asset return check-in verified! Security deposit updated.`);
+        fetchReturns();
+      }
+    } catch (error) {
+      console.error(error);
+      toast.error('Failed to complete return check-in');
+    }
+  };
+
+  // Helper to compute late return stats dynamically
+  const calculateLateStats = (scheduled, completed) => {
+    const end = completed ? new Date(completed) : new Date();
+    const start = new Date(scheduled);
+    const diff = end.getTime() - start.getTime();
+    const overdueHours = diff > 0 ? Math.ceil(diff / (1000 * 60 * 60)) : 0;
+    return overdueHours;
   };
 
   return (
@@ -23,46 +59,64 @@ export function AdminReturnsPage() {
           </h1>
           <p className="text-xs text-neutral-500">Auto-calculates hourly/daily overdue fees and records deposit deductions</p>
         </div>
+        <Button variant="secondary" size="sm" icon={RefreshCw} onClick={fetchReturns} disabled={loading}>
+          {loading ? 'Refreshing...' : 'Refresh'}
+        </Button>
       </div>
 
       <div className="bg-white border border-neutral-200 rounded-xl p-5 shadow-xs">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr className="border-b border-neutral-200 text-neutral-500 uppercase font-bold bg-neutral-50">
-                <th className="py-3 px-3">Return Task ID</th>
-                <th className="py-3 px-3">Order Ref</th>
-                <th className="py-3 px-3">Customer</th>
-                <th className="py-3 px-3">Scheduled Return Due</th>
-                <th className="py-3 px-3">Actual Check-in</th>
-                <th className="py-3 px-3">Overdue Delay</th>
-                <th className="py-3 px-3">Late Fee Penalty</th>
-                <th className="py-3 px-3">Status</th>
-                <th className="py-3 px-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-neutral-100 font-medium text-neutral-800">
-              {returns.map((r) => (
-                <tr key={r.id} className="hover:bg-neutral-50">
-                  <td className="py-3 px-3 font-bold text-neutral-900">{r.id}</td>
-                  <td className="py-3 px-3 font-semibold">{r.orderRef}</td>
-                  <td className="py-3 px-3">{r.customer}</td>
-                  <td className="py-3 px-3 text-neutral-600">{r.dueDate}</td>
-                  <td className="py-3 px-3 text-neutral-600">{r.actualDate}</td>
-                  <td className="py-3 px-3 font-bold text-neutral-900">{r.overdueHours} Hours</td>
-                  <td className="py-3 px-3 font-extrabold text-red-600">{r.penaltyCalculated}</td>
-                  <td className="py-3 px-3">
-                    <Badge variant={r.status === 'ON_TIME_RETURNED' ? 'success' : 'danger'}>{r.status}</Badge>
-                  </td>
-                  <td className="py-3 px-3 text-right">
-                    <Button size="sm" variant="secondary" icon={CheckCircle2} onClick={() => processReturnCheckin(r.id)}>
-                      Verify Check-in
-                    </Button>
-                  </td>
+          {loading ? (
+            <div className="text-center py-8 text-neutral-500 text-xs font-bold">Loading return tasks...</div>
+          ) : returns.length === 0 ? (
+            <div className="text-center py-8 text-neutral-500 text-xs font-bold">No return tasks found.</div>
+          ) : (
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="border-b border-neutral-200 text-neutral-500 uppercase font-bold bg-neutral-50">
+                  <th className="py-3 px-3">Return Task ID</th>
+                  <th className="py-3 px-3">Order Ref</th>
+                  <th className="py-3 px-3">Customer</th>
+                  <th className="py-3 px-3">Scheduled Return Due</th>
+                  <th className="py-3 px-3">Actual Check-in</th>
+                  <th className="py-3 px-3">Overdue Delay</th>
+                  <th className="py-3 px-3">Status</th>
+                  <th className="py-3 px-3 text-right">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-neutral-100 font-medium text-neutral-800">
+                {returns.map((r) => {
+                  const delay = calculateLateStats(r.scheduledAt, r.completedAt);
+                  return (
+                    <tr key={r.id} className="hover:bg-neutral-50">
+                      <td className="py-3 px-3 font-bold text-neutral-900">{r.id.substring(0, 8).toUpperCase()}</td>
+                      <td className="py-3 px-3 font-semibold">{r.rentalOrder?.orderNumber}</td>
+                      <td className="py-3 px-3">{r.rentalOrder?.customer?.fullName || 'Walk-in'}</td>
+                      <td className="py-3 px-3 text-neutral-600">{new Date(r.scheduledAt).toLocaleString()}</td>
+                      <td className="py-3 px-3 text-neutral-600">
+                        {r.completedAt ? new Date(r.completedAt).toLocaleString() : 'Not Checked In'}
+                      </td>
+                      <td className="py-3 px-3 font-bold text-neutral-900">
+                        {delay > 0 ? `${delay} Hours` : 'No Delay'}
+                      </td>
+                      <td className="py-3 px-3">
+                        <Badge variant={r.status === 'COMPLETED' ? 'success' : 'warning'}>
+                          {r.status}
+                        </Badge>
+                      </td>
+                      <td className="py-3 px-3 text-right">
+                        {r.status !== 'COMPLETED' && (
+                          <Button size="sm" variant="secondary" icon={CheckCircle2} onClick={() => processReturnCheckin(r.id)}>
+                            Verify Check-in
+                          </Button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
         </div>
       </div>
     </div>
